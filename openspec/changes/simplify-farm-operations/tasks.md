@@ -151,3 +151,4 @@ unverified scenarios remain tracked for release/pilot acceptance.
 - [ ] 8.5 Enable Today only for the isolated production pilot organization and verify monitoring, notifications, command receipts, and legacy fallback routes.
 - [ ] 8.6 Conduct a silent full-day usability test and seven consecutive unassisted operating days; verify no lost/duplicate/incorrect mutations and resolve every confusion repeated on two or more days.
 - [ ] 8.7 After pilot acceptance, create a separate reviewed OpenSpec change for CEO primary-navigation simplification using the approved Today status, Needs attention, Performance, and Approvals model.
+  - 2026-12-02 preparatory audit and proposal: see `../simplify-ceo-workspace/`. This is planning only, requested before the unavailable real-farm pilot. It does not mark 8.7 complete, change the existing activation guard or authorize implementation/deployment; pilot evidence and separate owner approval remain required.

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { calculateProduction, previousPeriod, summarizeSales } from "../src/lib/executive-dashboard.ts";
+import { calculateProduction, executiveCosts, previousPeriod, summarizeSales } from "../src/lib/executive-dashboard.ts";
 
 const daily = (overrides = {}) => ({
   record_date: "2026-08-03",
@@ -60,4 +60,23 @@ test("sales summary reconciles revenue, cash, receivables, and product mix", () 
   assert.equal(result.receivables, 550);
   assert.equal(result.collectionRate, 68.57);
   assert.deepEqual(result.mix, [{ label: "eggs", value: 1250 }, { label: "birds", value: 500 }]);
+});
+
+test("known birds do not turn missing losses or egg grades into healthy results",()=>{
+  const result=calculateProduction([daily({deaths:null,normal_eggs:null,broken_eggs:null,dirty_eggs:null})]);
+  assert.equal(result.mortality,null);assert.equal(result.normalEggs,null);assert.equal(result.marketableRate,null);assert.equal(result.culls,null);
+});
+
+test("mixed production uses only layers for egg metrics and separates culls from deaths",()=>{
+  const result=calculateProduction([daily({culls:3}),daily({flock_id:'broiler',culls:1,total_eggs:null,normal_eggs:null,broken_eggs:null,dirty_eggs:null,average_egg_weight_g:null,feed_intake_grams:50000})],new Set(['flock-a']));
+  assert.equal(result.hdep,90);assert.equal(result.culls,4);assert.equal(result.deaths,4);assert.equal(result.birdLosses,8);assert.equal(result.layerFcr,2.04);
+});
+
+test("manual costs are not doubled or suppressed across different farms",()=>{
+  const stock=[{transaction_date:'2026-08-03T20:59:00Z',transaction_type:'issue',quantity:10,unit_cost:5,category:'feed',farm_id:'a'}];
+  const manual=[{category:'feed',farm_id:'a',amount:100},{category:'feed',farm_id:'b',amount:30},{category:'rent',farm_id:'a',amount:20}];
+  assert.equal(executiveCosts(stock,manual,'2026-08-03','2026-08-03'),100);
+  assert.equal(executiveCosts([],[],'2026-08-03','2026-08-03'),null);
+  assert.equal(executiveCosts([{...stock[0],unit_cost:null}],manual,'2026-08-03','2026-08-03'),null);
+  assert.equal(executiveCosts([...stock,{...stock[0],transaction_type:'return'}],manual,'2026-08-03','2026-08-03'),150);
 });

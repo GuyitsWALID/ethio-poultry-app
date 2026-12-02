@@ -1,0 +1,49 @@
+# Implementation tasks
+
+Owner approved the first implementation checkpoint (Tasks 1–2). This does not mark parent Task 8.7 complete or waive its pilot gate. Activation and release require separate approval; no migration or flag change is authorized by these checkboxes.
+
+Checkpoint evidence: `docs/deployment/ceo-foundation-checkpoint-2026-12-02.md`. Later UI defects and request-budget work are explicitly retained below.
+
+## 1. Freeze scope and baseline
+- [x] 1.1 Approve four primary destinations, secondary History/Flocks and More inventory; capture existing CEO/manager/Admin/disabled-tenant and support-session route behavior.
+- [x] 1.2 Save reproducible fixtures/tests for the audit's missing-data, stock/cost, task-coverage, action-count, refresh and generic-link defects; record current API consumers and contracts.
+- [x] 1.3 Confirm release policy, staging freeze and incomplete pilot/backup evidence; do not manufacture acceptance.
+
+## 2. Repair CEO trust rules
+- [x] 2.1 Replace missing-value/egg-grade assumptions with shared eligible production/loss/feeding completeness rules; retain valid weighted calculations and separate deaths/culls/departures.
+- [x] 2.2 Align final-day bounds, returns/transfers, warehouse/item/unit balances and qualified profit/collection results with established report readers; make old CEO values consistent too.
+- [x] 2.3 Use lifecycle-aware record expectations and authoritative required-work completion; include no-active-flock/setup-blocked farms and scheduled due work.
+- [x] 2.4 Add strict scope/date/period validation, stable bounded source reads, private/no-store responses and safe errors to retained CEO readers; test large histories and contradictory targets.
+
+## 3. Build bounded CEO status reads
+- [ ] 3.1 Define versioned status/summary/farm/detail contracts and implement server-only authorized batch readers; no per-farm full-workspace calls or homepage history/CRM scans.
+- [ ] 3.2 Add thin current-day GET, bounded stable farm pagination and authorized exact expansion; share evidence/calculation rules rather than another ledger or formula set.
+- [ ] 3.3 Implement full-scope pure queue/approval summary reads using the same authorization/filter predicates as their lists; verify over 50 actions, over 250 approvals and distinct pending/verification/applied states without invoking expiry or source-refresh mutations on homepage GET.
+- [ ] 3.4 Test request budgets at 1/10/50 farms, partial failures, stale client day, no-active-farm/empty-scope cases, tenant isolation, revoked roles and controlled support access.
+
+## 4. Deliver Today's status
+- [ ] 4.1 Build compact heading/readiness summary and one farm list with manager, completion, blockers and freshness; remove duplicate home analytics/batch/pipeline blocks only with retained destinations.
+- [ ] 4.2 Add one inline farm expansion directly below its row with exact flock tasks, evidence and named contextual next actions; preserve scroll, URL and Back/Forward state.
+- [ ] 4.3 Fix refresh/retry cancellation/finally, stale-scope handling and denied-session cleanup; distinguish missing, no work, source failure, in progress and overdue.
+
+## 5. Connect attention, approvals and navigation
+- [ ] 5.1 Reuse existing Alerts for CEO Needs attention; preserve assignment, acknowledgment, verification, deadlines, evidence and revision/audit rules. Keep GET read-only and verification explicit.
+- [ ] 5.2 Reuse existing Governance Approvals; add compatible pending-first stable pagination/exact-request reads beyond 250 requests. Keep submitted action verification separate and preserve previews, protected correction apply, return links, expiry rules and stale-decision protection.
+- [ ] 5.3 Add gated CEO sidebar/header behavior and four primary routes; retain History/Flocks and authorized More tools. Resolve one effective state from current server identity in layout/context/home/API, independently of manager-only activation; manager/Admin/disabled navigation stays unchanged.
+- [ ] 5.4 Repair contextual links from status cards, bell, farm/flock inspection and legacy aliases; preserve findings, approvals, financial targets and legacy editors without blanket redirects.
+
+## 6. Complete localization/accessibility
+- [ ] 6.1 Translate new labels, statuses, errors and generated explanations; use shared Ethiopian date/Addis/number/ETB helpers and preserve source text.
+- [ ] 6.2 Verify narrow screen/tablet orientations, 48px targets, keyboard/screen-reader behavior, reduced motion and data alternatives; inspect both English/Amharic layouts.
+
+## 7. Prepare evidenced activation and rollback
+- [ ] 7.1 Review tenant-scoped acceptance/release data and narrow operations; preserve the current guard until the reviewed forward migration is approved.
+- [ ] 7.2 Add atomic evidence/audit, current-authority/revision/concurrency checks and direct-write denial; test fabricated evidence, replay, cross-tenant writes and stale approvals in Docker.
+- [ ] 7.3 Test independent CEO rollback, manager Today disable/re-enable fallback, legacy compatibility and preserved drafts; do not change live flags.
+- [ ] 7.4 Record genuine Task 8.3–8.6 evidence and authorized sign-off before any activation. If unavailable, leave activation blocked and parent pilot tasks unmarked.
+
+## 8. Integrated release acceptance
+- [ ] 8.1 Run focused regressions, full tests, SQL/RLS/migration suites where changed, TypeScript, lint and Next/OpenNext builds; record executed results separately from test discovery.
+- [ ] 8.2 Run authenticated CEO/manager/Admin/support and English/Amharic tablet/browser journeys; verify cross-workspace figure agreement, exact links, queue counts, failures and rollback.
+- [ ] 8.3 Obtain separate permission before altering frozen staging; validate reviewed migrations/application and rollout-off behavior on an approved environment. Production requires its own approval and verified recovery readiness.
+- [ ] 8.4 Commit/push only approved checkpoints, verify deployed release/smoke results and update parent evidence without claiming a real-farm pilot from automated tests.

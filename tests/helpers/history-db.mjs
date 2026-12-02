@@ -33,10 +33,10 @@ function expression(row, value) {
 export function historyDb(tables) {
   const calls = [];
   return {calls, from(table) {
-    const predicates = [], ordering = []; let columns = "*", start = 0, count = Infinity, single = false;
+    const predicates = [], ordering = []; let columns = "*", start = 0, count = Infinity, single = false, countExact = false, head = false;
     const call = {table, predicates, ordering, get count() {return count;}}; calls.push(call);
     const query = {
-      select(value) {columns = value; return query;},
+      select(value, options = {}) {columns = value; countExact = options.count === "exact"; head = options.head === true; return query;},
       eq(field, value) {predicates.push(row => compare(row, field, "eq", value)); return query;},
       is(field, value) {predicates.push(row => compare(row, field, "is", value)); return query;},
       in(field, value) {predicates.push(row => compare(row, field, "in", value)); return query;},
@@ -54,11 +54,12 @@ export function historyDb(tables) {
         try {
           if (!Object.hasOwn(tables, table)) throw Error(`Missing fixture table ${table}`);
           if (tables[table] instanceof Error) return Promise.resolve({data: null, error: tables[table]}).then(resolve, reject);
-          const rows = tables[table].filter(row => predicates.every(predicate => predicate(row))).sort((a, b) => {
+          const matching = tables[table].filter(row => predicates.every(predicate => predicate(row)));
+          const rows = matching.sort((a, b) => {
             for (const {field, ascending} of ordering) if (a[field] !== b[field]) return (a[field] > b[field] ? 1 : -1) * (ascending ? 1 : -1);
             return 0;
           }).slice(start, start + count).map(row => columns === "*" ? row : Object.fromEntries(columns.split(",").map(key => [key, row[key] ?? null])));
-          return Promise.resolve({data: single ? rows[0] ?? null : rows, error: null}).then(resolve, reject);
+          return Promise.resolve({data: head ? null : single ? rows[0] ?? null : rows, error: null, ...(countExact ? {count: matching.length} : {})}).then(resolve, reject);
         } catch (error) {return Promise.reject(error).then(resolve, reject);}
       },
     };
