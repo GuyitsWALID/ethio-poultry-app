@@ -43,6 +43,7 @@ export function historyDb(tables) {
       lt(field, value) {predicates.push(row => compare(row, field, "lt", value)); return query;},
       lte(field, value) {predicates.push(row => compare(row, field, "lte", value)); return query;},
       gte(field, value) {predicates.push(row => compare(row, field, "gte", value)); return query;},
+      gt(field, value) {predicates.push(row => compare(row, field, "gt", value)); return query;},
       like(field, value) {predicates.push(row => compare(row, field, "like", value)); return query;},
       not(field, op, value) {predicates.push(row => op === "is" ? !compare(row, field, op, value) : row[field] != null && !compare(row, field, op, value)); return query;},
       or(value) {predicates.push(row => split(value).some(term => expression(row, term))); return query;},

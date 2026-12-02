@@ -12,10 +12,11 @@ import { getGovernanceAlerts } from "@/lib/governance-workflow";
 import { getReconciliationAlerts, isReconciliationFindingActive } from "@/lib/reconciliation-service";
 import { publishActionEventNotifications } from "@/lib/notification-service";
 import {allAlertRows, actionReadFilter} from "./alert-pagination.ts";
+import {activeActionStatuses, readActionSummary} from "./work-summary";
 
 type Row = Record<string, unknown>;
 const db = governanceAdmin as any;
-const activeStatuses = ["open", "assigned", "acknowledged", "in_progress", "awaiting_verification", "escalated"];
+const activeStatuses = activeActionStatuses;
 
 const commandSchema = z.discriminatedUnion("command", [
   z.object({ command: z.literal("assign"), ownerId: z.string().uuid(), dueAt: z.string().datetime().optional(), instruction: z.string().trim().min(8).max(1000).optional() }),
@@ -231,18 +232,12 @@ export async function loadActionDesk(ctx: AccessContext, options: {cursor?: stri
       canAssign: ctx.role === "ceo" && Boolean(row.farm_id || row.warehouse_id), canClaim: ctx.role === "farm_manager" && unownedInScope, canWork: (ctx.role === "farm_manager" && isOwner) || ctx.role === "ceo", events,
     };
   });
-  const soon = Date.now() + 24 * 3600000;
+  const summary = await readActionSummary(db, ctx, ids);
   return {
     role: ctx.role, viewerId: ctx.userId, actions, owners: options.header ? [] : await ownerOptions(ctx),
     page: {total: count ?? rows.length, nextCursor: (data?.length ?? 0) > pageSize && rows.length
       ? JSON.stringify({priority: rows.at(-1)!.inbox_priority, dueAt: text(rows.at(-1)!.due_at), id: text(rows.at(-1)!.id)}) : null},
-    summary: {
-      unassigned: actions.filter((item) => !item.ownerId).length,
-      mine: actions.filter((item) => item.ownerId === ctx.userId).length,
-      dueSoon: actions.filter((item) => new Date(item.dueAt).getTime() <= soon).length,
-      escalated: actions.filter((item) => item.status === "escalated").length,
-      awaitingVerification: actions.filter((item) => item.status === "awaiting_verification").length,
-    },
+    summary,
   };
 }
 

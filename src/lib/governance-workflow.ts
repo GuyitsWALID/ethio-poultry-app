@@ -2,6 +2,7 @@
 import {warehouseAssignmentScope} from "@/lib/warehouse-access";
 import "server-only";
 import {allAlertRows} from "./alert-pagination.ts";
+import {governanceVisibility, governanceScopeFilter, readGovernanceSummary, type WorkScope} from "./work-summary";
 
 import type { AccessContext } from "@/lib/access-context";
 import { canAccessFarm, canAccessWarehouse, governanceAdmin } from "@/lib/access-context";
@@ -174,24 +175,30 @@ export async function submitGovernanceRequest(ctx:AccessContext,input:Governance
   return data;
 }
 
-export async function loadGovernanceDesk(ctx:AccessContext){
+export async function loadGovernanceDesk(ctx:AccessContext, selectedScope:WorkScope={farms:null,warehouses:null}){
   await db.rpc("expire_governance_authorizations");
-  const query=db.from("governance_requests").select("*").eq("org_id",ctx.orgId).order("requested_at",{ascending:false}).limit(250);
-  const {data:all,error}=await query;if(error)throw new Error(error.message);
-  let rows=all??[];
+  let accessible:WorkScope={farms:null,warehouses:null};
   if(ctx.role==="farm_manager"&&!ctx.supportSessionId){
     const now=new Date().toISOString();const [farms,warehouses]=await Promise.all([
-      governanceAdmin.from("user_farm_access").select("farm_id").eq("org_id",ctx.orgId).eq("profile_id",ctx.userId).is("revoked_at",null).lte("starts_at",now).or(`expires_at.is.null,expires_at.gt.${now}`),
+      allAlertRows<Row>((from,to)=>db.from("user_farm_access").select("farm_id").eq("org_id",ctx.orgId).eq("profile_id",ctx.userId).is("revoked_at",null).lte("starts_at",now).or(`expires_at.is.null,expires_at.gt.${now}`).order("id").range(from,to)),
       warehouseAssignmentScope(ctx),
-    ]);const farmIds=new Set((farms.data??[]).map(row=>String(row.farm_id)));const warehouseIds=new Set((warehouses.data??[]).map(row=>String(row.warehouse_id)));
-    rows=rows.filter((row:Row)=>row.requested_by===ctx.userId||(row.status==="approved"&&(farmIds.has(String(row.farm_id))||warehouseIds.has(String(row.warehouse_id)))));
+    ]);
+    accessible={farms:new Set(farms.map(row=>String(row.farm_id))),warehouses:new Set((warehouses.data??[]).map(row=>String(row.warehouse_id)))};
   }
+  const summaryScope=ctx.role==="farm_manager"&&!ctx.supportSessionId?accessible:selectedScope;
+  const visibility=governanceVisibility(ctx,accessible),selection=governanceScopeFilter(summaryScope);
+  let query=db.from("governance_requests").select("*").eq("org_id",ctx.orgId);
+  if(visibility)query=query.or(visibility);
+  if(selection&&(ctx.role==="ceo"||ctx.supportSessionId))query=query.or(selection);
+  const {data:all,error}=await query.order("requested_at",{ascending:false}).order("id").limit(250);if(error)throw new Error(error.message);
+  const rows=all??[];
+  const summary=await readGovernanceSummary(db,ctx,summaryScope);
   const ids=rows.map((row:Row)=>row.id);const [activity,evidence,labels]=await Promise.all([
     ids.length?db.from("governance_request_activity").select("*").in("request_id",ids).order("created_at",{ascending:true}):Promise.resolve({data:[]}),
     ids.length?db.from("governance_request_evidence").select("id,request_id,reference_label,reference_url,file_name,content_type,byte_size,uploaded_at").in("request_id",ids).order("uploaded_at",{ascending:true}):Promise.resolve({data:[]}),
     labelMaps(ctx),
   ]);
-  return{meta:{role:ctx.role,canApprove:ctx.role==="ceo",canRequest:ctx.role==="farm_manager"},requests:rows.map((row:Row)=>({...row,activity:(activity.data??[]).filter((item:Row)=>item.request_id===row.id),evidence:(evidence.data??[]).filter((item:Row)=>item.request_id===row.id)})),options:{farms:labels.farms,warehouses:labels.warehouses,flocks:labels.flocks,batches:labels.batches,houses:labels.houses,branches:labels.branches}};
+  return{meta:{role:ctx.role,canApprove:ctx.role==="ceo",canRequest:ctx.role==="farm_manager"},summary,requests:rows.map((row:Row)=>({...row,activity:(activity.data??[]).filter((item:Row)=>item.request_id===row.id),evidence:(evidence.data??[]).filter((item:Row)=>item.request_id===row.id)})),options:{farms:labels.farms,warehouses:labels.warehouses,flocks:labels.flocks,batches:labels.batches,houses:labels.houses,branches:labels.branches}};
 }
 
 export async function refreshGovernanceRequestContext(ctx:AccessContext,requestId:string,values:Record<string,unknown>){

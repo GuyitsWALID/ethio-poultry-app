@@ -1,6 +1,6 @@
 # Implementation tasks
 
-Owner approved the first implementation checkpoint (Tasks 1–2). This does not mark parent Task 8.7 complete or waive its pilot gate. Activation and release require separate approval; no migration or flag change is authorized by these checkboxes.
+Owner approved the first implementation checkpoint (Tasks 1–2), its local commit, and continuation into Task 3. This does not mark parent Task 8.7 complete or waive its pilot gate. Activation and release require separate approval; no migration or flag change is authorized by these checkboxes.
 
 Checkpoint evidence: `docs/deployment/ceo-foundation-checkpoint-2026-12-02.md`. Later UI defects and request-budget work are explicitly retained below.
 
@@ -16,9 +16,11 @@ Checkpoint evidence: `docs/deployment/ceo-foundation-checkpoint-2026-12-02.md`. 
 - [x] 2.4 Add strict scope/date/period validation, stable bounded source reads, private/no-store responses and safe errors to retained CEO readers; test large histories and contradictory targets.
 
 ## 3. Build bounded CEO status reads
-- [ ] 3.1 Define versioned status/summary/farm/detail contracts and implement server-only authorized batch readers; no per-farm full-workspace calls or homepage history/CRM scans.
-- [ ] 3.2 Add thin current-day GET, bounded stable farm pagination and authorized exact expansion; share evidence/calculation rules rather than another ledger or formula set.
-- [ ] 3.3 Implement full-scope pure queue/approval summary reads using the same authorization/filter predicates as their lists; verify over 50 actions, over 250 approvals and distinct pending/verification/applied states without invoking expiry or source-refresh mutations on homepage GET.
+- [x] 3.1 Define versioned status/summary/farm/detail contracts and implement server-only authorized batch readers; no per-farm full-workspace calls or homepage history/CRM scans.
+- [x] 3.2 Add thin current-day GET, bounded stable farm pagination and authorized exact expansion; share evidence/calculation rules rather than another ledger or formula set.
+  - Evidence: `docs/deployment/ceo-status-reader-checkpoint-2026-12-02.md`. The new bulk-read migration passed a rollback-only Docker integration dry run; no rollout values or remote databases changed. Deployment must apply this migration before the updated app, including its retained dashboard reader.
+- [x] 3.3 Implement full-scope pure queue/approval summary reads using the same authorization/filter predicates as their lists; verify over 50 actions, over 250 approvals and distinct pending/verification/applied states without invoking expiry or source-refresh mutations on homepage GET.
+  - Summary seam implemented and exercised independently of mutation-capable desks; the homepage GET wiring remains part of 3.2. Eight focused summary tests and all 658 unit tests pass. Counts use twelve fixed head-only reads at 1/10/50 farms, not a certification of the unfinished complete status endpoint's budget.
 - [ ] 3.4 Test request budgets at 1/10/50 farms, partial failures, stale client day, no-active-farm/empty-scope cases, tenant isolation, revoked roles and controlled support access.
 
 ## 4. Deliver Today's status

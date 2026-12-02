@@ -30,9 +30,10 @@ function reset(){
   };
   const transport=historyDb(state.tables);state.calls=transport.calls;
   state.activeDb={from:transport.from,rpc(name,args){
-    if(name==='today_farm_resource_tokens'){
+    if(name==='ceo_farm_resource_tokens'){
       state.tokens.push(args);
-      return Promise.resolve({data:{operating_revision:'day:1',flocks:args.p_flocks.map(flock_id=>{const row=state.tables.daily_farm_records.find(r=>r.flock_id===flock_id&&r.record_date===today&&!r.voided_at);return {flock_id,daily_record_id:row?.id??null,daily_updated_at:row?.updated_at??null,daily_revision:'record:1',feed_revision:'feed:1',health_fingerprint:'health_deaths',supplies_fingerprint:'routine_supplies'};})},error:null});
+      assert.equal(args.p_org,state.ctx.orgId);
+      return Promise.resolve({data:args.p_farms.map(farm_id=>({farm_id,tokens:{operating_revision:'day:1',flocks:args.p_flocks.filter(flock_id=>state.tables.flocks.some(f=>f.id===flock_id&&f.farm_id===farm_id)).map(flock_id=>{const row=state.tables.daily_farm_records.find(r=>r.flock_id===flock_id&&r.record_date===today&&!r.voided_at);return {flock_id,daily_record_id:row?.id??null,daily_updated_at:row?.updated_at??null,daily_revision:'record:1',feed_revision:'feed:1',health_fingerprint:'health_deaths',supplies_fingerprint:'routine_supplies'};})}})),error:null});
     }
     assert.equal(args.p_org??args.p_org_id,state.ctx.orgId);
     if(name==='operational_performance_warnings')return Promise.resolve({data:state.tables[name]??[],error:null});

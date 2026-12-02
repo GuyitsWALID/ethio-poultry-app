@@ -104,11 +104,15 @@ export async function loadCeoDashboard(ctx:AccessContext, params:URLSearchParams
   const estimatedCost=executiveCosts(stockCosts,currentCosts,input.dateFrom,input.dateTo);
   const profit=estimatedCost===null?null:round(financials.revenue-estimatedCost);
   const live=scopedFlocks.filter(row=>selectedLocations.some(location=>location.flock_id===row.id&&location.farm_id===row.farm_id&&location.house_id===row.house_id&&location.from_date<=today&&(!location.to_date||location.to_date>=today))&&String(row.placement_date)<=today&&(["active","quarantined"].includes(String(row.status))&&!row.completed_at||row.completed_at&&reportOperatingDate(String(row.completed_at))===today));
-  // shortcut: one fingerprint snapshot per farm; replace with bounded batch reads in Task 3.
-  const workspaces=await Promise.all(farmIds.map(async farmId=>{
+  if(farmIds.length>1000||live.length>2000)throw new PerformanceError("NARROW_SCOPE_REQUIRED",422);
+  const resource=farmIds.length?await db.rpc("ceo_farm_resource_tokens",{p_actor:ctx.userId,p_org:ctx.orgId,p_day:today,p_farms:farmIds,p_flocks:live.map(row=>row.id)}):{data:[],error:null};
+  if(resource.error?.code==="42501")throw new PerformanceError("REPORT_SCOPE_DENIED",403);
+  if(resource.error&&resource.error.code!=="40001")throw new Error("CEO_RESOURCE_UNAVAILABLE");
+  if(resource.error||!Array.isArray(resource.data)||resource.data.length!==farmIds.length)throw new Error("CEO_EVIDENCE_CHANGED");
+  const workspaces=farmIds.map(farmId=>{
     const farm=farmMap.get(farmId)!, members=live.filter(row=>row.farm_id===farmId);
-    const {data:tokens,error}=await db.rpc("today_farm_resource_tokens",{p_actor:ctx.userId,p_farm:farmId,p_day:today,p_flocks:members.map(row=>row.id),p_starts:[]});
-    if(error||!tokens?.operating_revision||tokens.flocks?.length!==members.length)throw new Error("CEO_EVIDENCE_CHANGED");
+    const tokens=resource.data.find((entry:Row)=>entry.farm_id===farmId)?.tokens;
+    if(!tokens?.operating_revision||tokens.flocks?.length!==members.length)throw new Error("CEO_EVIDENCE_CHANGED");
     const data:TodayWorkspaceData={organization:{todayWorkspaceEnabled:true},profile:{preferredLocale:"en"},farm:{id:farmId,name:String(farm.name)},operatingDay:{status:(operatingDays.find(row=>row.farm_id===farmId)?.status??"open") as "open"|"closed"|"locked",revision:tokens.operating_revision},assignedActionCount:0,
       scheduledWork:members.map(row=>({flockId:String(row.id),pending:scheduled.filter(work=>work.flock_id===row.id).length})),
       flocks:members.map(row=>{
@@ -120,7 +124,7 @@ export async function loadCeoDashboard(ctx:AccessContext, params:URLSearchParams
           feedClosed:close?.status==="closed",feedActualKg:n(close?.actual_feed_kg),feedRevision:token.feed_revision,hasHealthOrDeathActivity:health.some(d=>d.flock_id===row.id)||mortality.some(d=>d.flock_id===row.id),hasRoutineSupplyUsage:supplies.some(d=>d.flock_id===row.id),healthFingerprint:token.health_fingerprint,suppliesFingerprint:token.supplies_fingerprint,healthAttestationFingerprint:String(attestations.find(d=>d.flock_id===row.id&&d.task_code==="health_deaths")?.source_fingerprint??"")||null,suppliesAttestationFingerprint:String(attestations.find(d=>d.flock_id===row.id&&d.task_code==="routine_supplies")?.source_fingerprint??"")||null};
       })};
     return deriveTodayWorkspace(data,{farmId,workDate:today},false);
-  }));
+  });
   const workspaceFlocks=new Map(workspaces.flatMap(w=>w.flocks).map(row=>[row.id,row]));
   const liveComplete=(id:unknown)=>workspaceFlocks.get(String(id))?.tasks.every(task=>!task.required||!task.applicable||task.state==="complete")??false;
   const liveWarnings=warnings.filter(w=>live.some(f=>f.id===w.flock_id));

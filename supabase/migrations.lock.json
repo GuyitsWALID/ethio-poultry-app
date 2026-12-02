@@ -1,9 +1,9 @@
 {
   "version": 2,
   "algorithm": "sha256",
-  "count": 113,
-  "latest": "20261110007000_claim_notification_deliveries.sql",
-  "aggregateSha256": "bd233fc8b68892cc8cef17f976ecb17b708d5a9b4126021ca5a64a2d10d35b0e",
+  "count": 114,
+  "latest": "20261202000000_ceo_bounded_resource_reads.sql",
+  "aggregateSha256": "9c17e843b82570e4f7b57d93ceaca4704f86935d800127785749cc250f8176dc",
   "baseline": {
     "schemaFile": "baselines/20260811000000_production_schema.sql",
     "schemaSha256": "a05316d0b7878aeeac36032e9966b62d98b94dd07d53d28ee0d96c8f2718f424",
@@ -193,6 +193,7 @@
     "20261110004000_explicit_legacy_weight_rescheduling.sql": "2f10768992142d8a5d2dc68950e66c2de2541dae105b07bb5bf7d04aca80931d",
     "20261110005000_batch_today_resource_reads.sql": "29ed6bbb318d226b62f2e75587c2f8636c753906da4492bfb6a91bf624cbe32d",
     "20261110006000_isolate_report_schedule_failures.sql": "524d69bc855b9e1a2e6507d3eca883d39ba350281482e21524a1ad9c3a6fbf6e",
-    "20261110007000_claim_notification_deliveries.sql": "3586ffa405f716c14b0eea6275abf620a618e855536ff9da3e605b0a65d98a1b"
+    "20261110007000_claim_notification_deliveries.sql": "3586ffa405f716c14b0eea6275abf620a618e855536ff9da3e605b0a65d98a1b",
+    "20261202000000_ceo_bounded_resource_reads.sql": "6a7f604bb124dee6586ea38d94ca7b7c6b10b4b522dde38c259fc3315015629e"
   }
 }
