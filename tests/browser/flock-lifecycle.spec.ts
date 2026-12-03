@@ -1,5 +1,4 @@
 import {expect as baseExpect, test, type Page} from '@playwright/test';
-import {toEthiopianDate} from '../../src/i18n/ethiopian-calendar';
 import messages from '../../messages/en.json';
 import type {OfflineDraft,QueuedCommand} from '../../src/lib/today-workspace/offline-store';
 
@@ -183,7 +182,6 @@ test('Today tablet controls and Amharic calendar preserve the operational date',
   const date=page.getByLabel('Work date',{exact:true});
   await expect(date).toBeVisible();
   const iso=await date.inputValue();
-  const converted=toEthiopianDate(iso)!;
   await expect(page.locator('#today-bird-count')).toBeVisible();
   for(const size of [{width:768,height:1024},{width:1024,height:768}]){
     await page.setViewportSize(size);
@@ -195,20 +193,23 @@ test('Today tablet controls and Amharic calendar preserve the operational date',
   }
   await page.getByRole('group',{name:'Language'}).getByRole('button',{name:'አማ',exact:true}).click();
   await expect(page.locator('html')).toHaveAttribute('lang','am');
-  const calendar=page.getByRole('group',{name:'የኢትዮጵያ ዘመን አቆጣጠር',exact:true});
-  await expect(calendar.getByRole('combobox',{name:'ቀን',exact:true})).toHaveValue(String(converted.day));
-  await expect(calendar.getByRole('combobox',{name:'ወር',exact:true})).toHaveValue(String(converted.month));
-  await expect(calendar.getByRole('combobox',{name:'ዓመት',exact:true})).toHaveValue(String(converted.year));
-  await expect(calendar.locator('input[type=hidden]')).toHaveValue(iso);
+  const trigger=page.getByRole('button',{name:/^የሥራ ቀን,/});
+  const calendar=page.getByRole('dialog',{name:'የኢትዮጵያ ዘመን አቆጣጠር'});
+  const selectedDay=calendar.locator(`[data-day="${iso}"]`);
+  await trigger.click();
+  await expect(selectedDay).toHaveAttribute('aria-pressed','true');
+  await page.keyboard.press('Escape');
   for(const size of [{width:768,height:1024},{width:1024,height:768}]){
     await page.setViewportSize(size);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
-    expect(await calendar.locator('select').evaluateAll(elements=>elements.every(element=>element.getBoundingClientRect().height>=44))).toBe(true);
+    expect((await trigger.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await page.screenshot({path:test.info().outputPath(`today-am-${size.width}.png`),fullPage:true});
   }
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('lang','am');
-  await expect(calendar.locator('input[type=hidden]')).toHaveValue(iso);
+  await trigger.click();
+  await expect(selectedDay).toHaveAttribute('aria-pressed','true');
+  await page.keyboard.press('Escape');
   // Persist offline before attempting transport; reconnect must apply once.
   await page.getByRole('group',{name:/Language|ቋንቋ/}).getByRole('button',{name:'EN',exact:true}).click();
   const birds=page.locator('#today-bird-count');

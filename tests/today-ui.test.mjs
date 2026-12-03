@@ -32,7 +32,7 @@ test("Today provides a simple farm, house, flock, and seven-day date flow", () =
   assert.match(screen, /useFarmScope/);
   assert.match(screen, /\/api\/farm-manager\/today\/farms/);
   assert.match(screen, /setUTCDate\(value\.getUTCDate\(\) - 6\)/);
-  assert.match(screen, /<OperationDateInput min=\{earliestEditableDate\(today\)\} max=\{today\}/);
+  assert.match(screen, /<TodayDateInput min=\{earliestEditableDate\(today\)\} max=\{today\}/);
   assert.match(screen, /t\("house"\)/);
   assert.match(screen, /t\("chooseHouse"\)/);
   assert.match(screen, /flock\.house_id === houseId/);

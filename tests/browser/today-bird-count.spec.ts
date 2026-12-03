@@ -52,7 +52,12 @@ for(const {name,farm,flock,daysAgo} of [{name:'current day',farm:'12000000-0000-
     await page.setViewportSize(size);await expect(page.locator('#today-bird-count')).toBeVisible();
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
    }
-   if(locale==='am')await expect(page.getByRole('group',{name:'የኢትዮጵያ ዘመን አቆጣጠር',exact:true}).locator('input[type=hidden]')).toHaveValue(day);
+   if(locale==='am'){
+    await page.getByRole('button',{name:/^የሥራ ቀን,/}).click();
+    const calendar=page.getByRole('dialog',{name:'የኢትዮጵያ ዘመን አቆጣጠር'});
+    await expect(calendar.locator(`[data-day="${day}"]`)).toHaveAttribute('aria-pressed','true');
+    await page.keyboard.press('Escape');
+   }
   }
   expect(errors).toEqual([]);
   await switchLocale(page,'en');

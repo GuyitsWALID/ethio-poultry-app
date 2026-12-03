@@ -1,0 +1,170 @@
+.ethiopian-picker {
+  min-width: 0;
+  color: var(--ethiopian-picker-ink, #1d2a1f);
+}
+
+.ethiopian-picker-trigger,
+.ethiopian-picker-dialog button {
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.ethiopian-picker-trigger {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--ethiopian-picker-border, #d4c5aa);
+  border-radius: 0.75rem;
+  background: var(--ethiopian-picker-surface, #fff);
+  text-align: start;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.ethiopian-picker-icon {
+  box-sizing: border-box;
+  width: 1rem;
+  height: 0.9375rem;
+  flex: none;
+  border: 1.5px solid currentColor;
+  border-radius: 3px;
+  background: linear-gradient(currentColor, currentColor) 0 3px / 100% 1px no-repeat;
+}
+
+.ethiopian-picker-caret {
+  width: 0.375rem;
+  height: 0.375rem;
+  flex: none;
+  margin-inline-start: auto;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-1px) rotate(45deg);
+}
+
+.ethiopian-picker-validation {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ethiopian-picker-dialog {
+  box-sizing: border-box;
+  position: fixed;
+  inset: 0;
+  width: min(24rem, calc(100% - 1rem));
+  max-height: calc(100% - 1rem);
+  margin: auto;
+  overflow: auto;
+  padding: 0;
+  color: inherit;
+  background: var(--ethiopian-picker-surface, #fff);
+  border: 1px solid var(--ethiopian-picker-border, #d4c5aa);
+  border-radius: 1.25rem;
+  box-shadow: 0 18px 56px #10181138;
+  font-size: 0.875rem;
+}
+
+.ethiopian-picker-dialog::backdrop {
+  background: #10181160;
+}
+
+.ethiopian-picker-header {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  background: var(--ethiopian-picker-tint, #f8f6f2);
+  border-bottom: 1px solid var(--ethiopian-picker-border, #d4c5aa);
+  text-align: center;
+}
+
+.ethiopian-picker-header h2 {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.ethiopian-picker-dialog button {
+  box-sizing: border-box;
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: 0.625rem;
+  background: transparent;
+  font-weight: 600;
+}
+
+.ethiopian-picker-dialog .ethiopian-picker-nav {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.ethiopian-picker-dialog table {
+  width: calc(100% - 1rem);
+  margin: 0.375rem auto;
+  border-collapse: separate;
+  border-spacing: 2px;
+  table-layout: fixed;
+  text-align: center;
+}
+
+.ethiopian-picker-dialog th {
+  height: 2rem;
+  font-size: 0.75rem;
+}
+
+.ethiopian-picker-dialog td {
+  padding: 0;
+}
+
+.ethiopian-picker-dialog .ethiopian-picker-day {
+  width: 100%;
+}
+
+.ethiopian-picker-dialog button:hover:not(:disabled, [aria-disabled="true"], [aria-pressed="true"]),
+.ethiopian-picker-trigger:hover {
+  background: var(--ethiopian-picker-tint, #f8f6f2);
+}
+
+.ethiopian-picker-dialog button[aria-current="date"] {
+  border-color: currentColor;
+}
+
+.ethiopian-picker-dialog button[aria-pressed="true"]:not(:disabled) {
+  color: var(--ethiopian-picker-selected-text, #fff);
+  background: var(--ethiopian-picker-accent, #1d2a1f);
+}
+
+.ethiopian-picker-dialog button:is(:disabled, [aria-disabled="true"]) {
+  opacity: 0.48;
+  cursor: default;
+}
+
+.ethiopian-picker-trigger:focus-visible,
+.ethiopian-picker-dialog button:focus-visible {
+  outline: 2px solid var(--ethiopian-picker-focus, #358e50);
+  outline-offset: -2px;
+}
+
+.ethiopian-picker-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.375rem 0.75rem;
+  border-top: 1px solid var(--ethiopian-picker-border, #d4c5aa);
+}
+
+.ethiopian-picker-footer button {
+  padding-inline: 0.875rem;
+}
+
+.ethiopian-picker-footer button:last-child {
+  margin-inline-start: auto;
+}
