@@ -50,6 +50,8 @@ test("Today picks bounded Ethiopian dates across leap-year Pagume and preserves 
   const trigger = page.getByRole("button", {name: /^የሥራ ቀን/});
   const dialog = page.getByRole("dialog");
   await trigger.click();
+  await expect(dialog.locator("th")).toHaveText(["ሰ", "ማ", "ረ", "ሐ", "ዓ", "ቅ", "እ"]);
+  await expect(dialog.getByRole("button", {name: "ዝጋ"})).toHaveText("×");
   await expect(dialog.locator('[aria-current="date"]')).toBeFocused();
   await expect(dialog.locator('[data-day="2023-09-13"]')).toBeDisabled();
   await expect(dialog.getByRole("button", {name: "ቀጣዩ ወር"})).toBeDisabled();
@@ -61,9 +63,11 @@ test("Today picks bounded Ethiopian dates across leap-year Pagume and preserves 
   await dialog.getByRole("button", {name: "ያለፈው ወር"}).click();
   await expect(dialog.getByRole("heading")).toContainText("ጳጉሜ");
   await expect(dialog.locator("[data-day]")).toHaveCount(6);
+  await expect(dialog.locator("tbody tr").last().locator("td").first()).toHaveText("6");
   const box = (await dialog.boundingBox())!;
   expect(box.x).toBeGreaterThanOrEqual(0);
   expect(box.x + box.width).toBeLessThanOrEqual(320);
+  expect(box.width).toBeLessThanOrEqual(296);
   await page.screenshot({path: testInfo.outputPath("amharic-pagume-picker.png")});
   await dialog.locator('[data-day="2023-09-10"]').focus();
   await page.keyboard.press("ArrowRight");
@@ -75,7 +79,7 @@ test("Today picks bounded Ethiopian dates across leap-year Pagume and preserves 
 
   await page.getByRole("button", {name: "Save"}).click();
   await expect(dialog).toBeVisible();
-  await page.keyboard.press("Escape");
+  await dialog.getByRole("button", {name: "ዝጋ"}).click();
   await expect(dialog).toBeHidden();
   const laterTrigger = page.getByRole("button", {name: /^አዲስ ቀን/});
   await expect(laterTrigger).toBeFocused();
@@ -83,4 +87,17 @@ test("Today picks bounded Ethiopian dates across leap-year Pagume and preserves 
   await dialog.getByRole("button", {name: "ዛሬ"}).click();
   await page.getByRole("button", {name: "Save"}).click();
   await expect(page.locator("form")).toHaveAttribute("data-saved", "2023-09-12");
+
+  await laterTrigger.click();
+  const names = new Set<string>();
+  for (let month = 13; month >= 1; month--) {
+    await dialog.getByRole("button", {name: "ያለፈው ወር"}).click();
+    const first = new Date(Date.UTC(2022, 8, 11 + (month - 1) * 30)).toISOString().slice(0, 10);
+    await expect(dialog.locator("[data-day]").first()).toHaveAttribute("data-day", first);
+    await expect(dialog.locator("[data-day]")).toHaveCount(month === 13 ? 6 : 30);
+    names.add(await dialog.getByRole("heading").innerText());
+  }
+  expect(names.size).toBe(13);
+  await page.keyboard.press("Escape");
+  await expect(laterTrigger).toBeFocused();
 });

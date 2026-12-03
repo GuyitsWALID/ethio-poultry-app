@@ -58,7 +58,7 @@
   box-sizing: border-box;
   position: fixed;
   inset: 0;
-  width: min(24rem, calc(100% - 1rem));
+  width: min(22rem, calc(100% - 1.5rem));
   max-height: calc(100% - 1rem);
   margin: auto;
   overflow: auto;
@@ -77,18 +77,16 @@
 
 .ethiopian-picker-header {
   display: grid;
-  grid-template-columns: 44px 1fr 44px;
+  grid-template-columns: minmax(0, 1fr) repeat(3, 44px);
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.75rem;
+  padding: 0.25rem 0.375rem;
   background: var(--ethiopian-picker-tint, #f8f6f2);
   border-bottom: 1px solid var(--ethiopian-picker-border, #d4c5aa);
-  text-align: center;
 }
 
 .ethiopian-picker-header h2 {
-  margin: 0;
-  font-size: 1.125rem;
+  margin: 0 0 0 0.375rem;
+  font-size: 1rem;
   font-weight: 700;
 }
 
@@ -108,7 +106,7 @@
 
 .ethiopian-picker-dialog table {
   width: calc(100% - 1rem);
-  margin: 0.375rem auto;
+  margin: 0.25rem auto;
   border-collapse: separate;
   border-spacing: 2px;
   table-layout: fixed;
@@ -116,7 +114,7 @@
 }
 
 .ethiopian-picker-dialog th {
-  height: 2rem;
+  height: 1.625rem;
   font-size: 0.75rem;
 }
 
@@ -154,17 +152,10 @@
 }
 
 .ethiopian-picker-footer {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.375rem 0.75rem;
+  padding: 0.125rem 0.5rem;
   border-top: 1px solid var(--ethiopian-picker-border, #d4c5aa);
 }
 
 .ethiopian-picker-footer button {
   padding-inline: 0.875rem;
-}
-
-.ethiopian-picker-footer button:last-child {
-  margin-inline-start: auto;
 }

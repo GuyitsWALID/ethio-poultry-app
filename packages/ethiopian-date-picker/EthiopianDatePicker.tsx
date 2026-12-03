@@ -18,12 +18,11 @@ const format = (options: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat("am-ET", {calendar: "ethiopic", timeZone: "UTC", ...options});
 const dateLabel = format({day: "numeric", month: "long", year: "numeric"});
 const monthLabel = format({month: "long", year: "numeric"});
-const weekdayShort = format({weekday: "short"});
 const weekdayLong = format({weekday: "long"});
 const addisDate = new Intl.DateTimeFormat("sv-SE", {
   timeZone: "Africa/Addis_Ababa", year: "numeric", month: "2-digit", day: "2-digit",
 });
-const weekdays = Array.from({length: 7}, (_, i) => new Date(Date.UTC(2024, 0, 7 + i)));
+const weekdays = ["ሰ", "ማ", "ረ", "ሐ", "ዓ", "ቅ", "እ"];
 
 function utcDate(iso: string) {
   return new Date(`${iso}T00:00:00Z`);
@@ -51,7 +50,7 @@ export function EthiopianDatePicker({label, value, onChange, min, max, today, re
   const first = toGregorianDate({...month, day: 1})!;
   const monthDays = ethiopianMonthDays(month.year, month.month);
   const last = shiftDay(first, monthDays - 1);
-  const firstWeekday = utcDate(first).getUTCDay();
+  const firstWeekday = (utcDate(first).getUTCDay() + 6) % 7;
   const firstEnabled = min && min > first ? min : first;
   const lastEnabled = max && max < last ? max : last;
   const inMonth = (iso: string) => iso >= firstEnabled && iso <= lastEnabled;
@@ -100,14 +99,17 @@ export function EthiopianDatePicker({label, value, onChange, min, max, today, re
         trigger.current?.focus();
       }}>
         <header className="ethiopian-picker-header">
+          <h2 aria-live="polite">{monthLabel.format(utcDate(first))}</h2>
           <button type="button" className="ethiopian-picker-nav" aria-label="ያለፈው ወር" aria-disabled={!canGoBack}
             onClick={() => {if (canGoBack) setView(shiftDay(first, -1));}}>‹</button>
-          <h2 aria-live="polite">{monthLabel.format(utcDate(first))}</h2>
           <button type="button" className="ethiopian-picker-nav" aria-label="ቀጣዩ ወር" aria-disabled={!canGoForward}
             onClick={() => {if (canGoForward) setView(shiftDay(last, 1));}}>›</button>
+          <button type="button" className="ethiopian-picker-nav" aria-label="ዝጋ" onClick={() => dialog.current?.close()}>×</button>
         </header>
         <table aria-label={monthLabel.format(utcDate(first))}>
-          <thead><tr>{weekdays.map((date) => <th key={date.getUTCDay()} scope="col" aria-label={weekdayLong.format(date)}>{weekdayShort.format(date)}</th>)}</tr></thead>
+          <thead><tr>{weekdays.map((initial, column) => (
+            <th key={initial} scope="col" aria-label={weekdayLong.format(Date.UTC(2024, 0, 8 + column))}>{initial}</th>
+          ))}</tr></thead>
           <tbody>{Array.from({length: weeks}, (_, week) => (
             <tr key={week}>{weekdays.map((_, column) => {
               const day = week * 7 + column - firstWeekday + 1;
@@ -122,10 +124,9 @@ export function EthiopianDatePicker({label, value, onChange, min, max, today, re
             })}</tr>
           ))}</tbody>
         </table>
-        <footer className="ethiopian-picker-footer">
-          {isDateInRange(currentDay, min, max) && <button type="button" onClick={() => select(currentDay)}>ዛሬ</button>}
-          <button type="button" onClick={() => dialog.current?.close()}>ዝጋ</button>
-        </footer>
+        {isDateInRange(currentDay, min, max) && <footer className="ethiopian-picker-footer">
+          <button type="button" onClick={() => select(currentDay)}>ዛሬ</button>
+        </footer>}
       </dialog>
     </div>
   );
