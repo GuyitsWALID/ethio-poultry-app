@@ -7,6 +7,14 @@
 .operation-date-input { container-type: inline-size; width: 100%; align-self: start; }
 .operation-date-parts { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; }
 .operation-date-control { box-sizing: border-box; width: 100%; min-width: 0; min-height: 48px; }
+.today-ethiopian-picker {
+  min-width: 0;
+  --ethiopian-picker-ink: var(--forest-900);
+  --ethiopian-picker-border: var(--sand-300);
+  --ethiopian-picker-tint: var(--sand-50);
+  --ethiopian-picker-accent: var(--forest-900);
+  --ethiopian-picker-focus: var(--forest-700);
+}
 @container (min-width: 20rem) {
   .operation-date-parts { grid-template-columns: minmax(4.5rem, .75fr) minmax(7rem, 1.4fr) minmax(6rem, 1fr); }
 }
@@ -39,6 +47,7 @@ html[lang="am"] .history-filter-grid > div { grid-column: 1 / -1; }
   --sand-50: #f8f6f2;
   --sand-100: #efe9dd;
   --sand-200: #e6dcc7;
+  --sand-300: #d4c5aa;
   --forest-900: #1d2a1f;
   --forest-800: #243325;
   --forest-700: #2f4231;

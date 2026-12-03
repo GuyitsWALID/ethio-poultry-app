@@ -1,7 +1,8 @@
 "use client";
 
 import {useLocale} from "next-intl";
-import {EthiopianDatePicker} from "../../../packages/ethiopian-date-picker/EthiopianDatePicker";
+import {EthiopianDatePicker} from "ethiopian-date-picker-react";
+import "ethiopian-date-picker-react/styles.css";
 import {OperationDateInput} from "@/components/operation-date-input";
 
 type Props = {
@@ -17,6 +18,10 @@ type Props = {
 
 export function TodayDateInput({label, className, onChange, today, ...date}: Props) {
   const locale = useLocale();
-  if (locale === "am") return <EthiopianDatePicker {...date} label={label} today={today} onChange={onChange}/>;
+  if (locale === "am") return (
+    <div className="today-ethiopian-picker">
+      <EthiopianDatePicker {...date} label={label} today={today} onChange={onChange}/>
+    </div>
+  );
   return <OperationDateInput {...date} aria-label={label} className={className} onChange={(event) => onChange(event.target.value)}/>;
 }

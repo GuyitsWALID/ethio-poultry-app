@@ -63,4 +63,6 @@ test('Scheduler uses authoritative completion, same-farm closure locks and read-
  const screen=readFileSync('src/components/scheduler-workspace.tsx','utf8');assert.match(screen,/OperationDateInput/);assert.match(screen,/created_by===context\.userId/);assert.match(screen,/created_by_role==='farm_manager'/);
  assert.doesNotMatch(server,/\(archived,completed\)/);assert.match(server,/eligible:!f\.completed_at/);
  const form=readFileSync('src/components/today/scheduled-work-form.tsx','utf8');assert.match(form,/name==='sample_count'\?1:/);
+ assert.match(sql,/later<=p_date or later>p_date\+89/);
+ assert.match(form,/<TodayDateInput required[^\n]*min=\{addDays\(detail\.workDate,1\)\} max=\{addDays\(detail\.workDate,89\)\}/);
 });
