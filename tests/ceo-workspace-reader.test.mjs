@@ -7,16 +7,16 @@ const id=n=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
 const org=id(1), branch=id(2), ceo=id(3), manager=id(4);
 const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Addis_Ababa',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const state={};globalThis.__ceoWorkspaceTest=state;
-const bundle=await build({entryPoints:['src/app/api/ceo/workspace/route.ts'],bundle:true,write:false,platform:'node',format:'esm',logLevel:'silent',plugins:[{name:'workspace-transport',setup(b){
+const bundle=await build({stdin:{contents:'export {GET} from "./src/app/api/ceo/workspace/route.ts"; export {parseCeoSelection} from "./src/lib/ceo-workspace/selection.ts";',resolveDir:process.cwd(),loader:'ts'},bundle:true,write:false,platform:'node',format:'esm',logLevel:'silent',plugins:[{name:'workspace-transport',setup(b){
   b.onResolve({filter:/^(server-only|.*access-context)$/},args=>({path:args.path,namespace:'workspace-test'}));
   b.onLoad({filter:/.*/,namespace:'workspace-test'},args=>({contents:args.path==='server-only'?'':`export const governanceAdmin={from:(...args)=>globalThis.__ceoWorkspaceTest.db.from(...args),rpc:(...args)=>globalThis.__ceoWorkspaceTest.db.rpc(...args)};
     export async function getAccessContext(){const s=globalThis.__ceoWorkspaceTest;return s.denied?new Response(null,{status:s.denied}):s.ctx} export const isAccessResponse=v=>v instanceof Response;
     export function canAccessFarm(){throw Error('Full workspace loading is forbidden in the CEO reader')} `}));
 }}]});
-const {GET}=await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString('base64')}`);
+const {GET,parseCeoSelection}=await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString('base64')}`);
 
 function reset(size=1){
-  state.ctx={orgId:org,userId:ceo,role:'ceo',supportSessionId:null};state.denied=null;state.rpcCalls=[];state.mutate=false;
+  state.ctx={orgId:org,userId:ceo,role:'ceo',supportSessionId:null};state.denied=null;state.rpcCalls=[];state.mutate=false;state.rpcErrorAt=0;state.rpcErrorCode=null;
   // In-memory enabled fixture only. No real pilot/rollout evidence or flag is changed.
   state.tables={organizations:[{id:org,today_workspace_enabled:true,simplified_ceo_workspace_enabled:true,today_pilot_accepted_at:new Date(Date.now()-86400000).toISOString()}],
     branches:[{id:branch,org_id:org,name:'Branch'}],farms:[],houses:[],batches:[],flocks:[],profiles:[{id:manager,org_id:org,full_name:'Manager',role:'farm_manager',is_active:true}],
@@ -34,6 +34,7 @@ function reset(size=1){
   const transport=historyDb(state.tables);state.calls=transport.calls;
   state.db={from:transport.from,rpc(name,args){
     assert.equal(name,'ceo_farm_resource_tokens');assert.equal(args.p_org,state.ctx.orgId);state.rpcCalls.push(args);
+    if(state.rpcErrorAt===state.rpcCalls.length)return Promise.resolve({data:null,error:{code:state.rpcErrorCode,message:'private database failure'}});
     const revision=state.mutate&&state.rpcCalls.length>1?'changed':'stable';
     return Promise.resolve({data:args.p_farms.map(farm_id=>({farm_id,tokens:{operating_revision:revision,flocks:state.tables.flocks.filter(f=>f.farm_id===farm_id&&args.p_flocks.includes(f.id)).map(f=>{
       const record=Array.isArray(state.tables.daily_farm_records)?state.tables.daily_farm_records.find(d=>d.flock_id===f.id&&d.record_date===today&&!d.voided_at):null;
@@ -89,10 +90,15 @@ test('resource races and source failures never turn into complete or zero eviden
   reset();state.tables.operational_action_inbox=new Error('private action failure');const {body}=await read();assert.equal(body.queues.actions.state,'failed');assert.equal(body.queues.approvals.state,'available');assert.ok(!('total' in body.queues.actions));
 });
 
-test('source HTTP budget is fixed for 1, 10 and 50 farms; details use one extra bounded query',async()=>{
+test('source HTTP budget stays at 31 reads and 33 with exact details for 1, 10 and 50 farms',async()=>{
   const budgets=[];
-  for(const size of [1,10,50]){reset(size);const result=await read();assert.equal(result.response.status,200);assert.equal(result.body.summary.farms,size);assert.equal(state.rpcCalls.length,2);budgets.push(state.calls.length+state.rpcCalls.length);}
-  assert.equal(new Set(budgets).size,1);assert.ok(budgets[0]<40);
+  for(const size of [1,10,50]){
+    reset(size);const result=await read();assert.equal(result.response.status,200);assert.equal(result.body.summary.farms,size);assert.equal(state.rpcCalls.length,2);
+    const calls=state.calls.length+state.rpcCalls.length;budgets.push(calls);
+    const detail=await read({detail_farm_id:id(100+size-1)});assert.equal(detail.response.status,200);assert.equal(detail.body.detail.farm.id,id(100+size-1));
+    assert.equal(state.calls.length+state.rpcCalls.length-calls,33);
+  }
+  assert.deepEqual(budgets,[31,31,31]);
 });
 
 test('tenant isolation and approved support retain read-only capabilities',async()=>{
@@ -105,4 +111,51 @@ test('branch-only shared-store follow-up remains visible even without farms',asy
   state.tables.operational_action_inbox=[{id:id(801),org_id:org,farm_id:null,warehouse_id:id(800),status:'assigned',owner_id:manager,due_at:'2099-01-01T00:00:00.000Z'}];
   const {response,body}=await read({branch_id:branch});assert.equal(response.status,200);assert.equal(body.summary.farms,0);assert.equal(body.queues.actions.total,1);
   assert.equal(body.detail,null);assert.equal(state.rpcCalls.length,0);
+});
+
+test('empty organization and empty active scope do not invent complete work or token reads',async()=>{
+  reset(0);const {response,body}=await read();assert.equal(response.status,200);assert.deepEqual(body.farms,[]);assert.equal(body.page.total,0);assert.equal(body.page.nextCursor,null);
+  assert.equal(body.summary.requiredWorkCompleteFarms,0);assert.equal(body.queues.actions.total,0);assert.equal(body.queues.approvals.pending,0);assert.equal(state.rpcCalls.length,0);
+});
+
+test('current operating date changes at Addis midnight, not UTC midnight',()=>{
+  const before=new Date('2026-12-03T20:59:59.999Z'),after=new Date('2026-12-03T21:00:00.000Z');
+  assert.equal(parseCeoSelection(new URLSearchParams(),before).workDate,'2026-12-03');assert.equal(parseCeoSelection(new URLSearchParams(),after).workDate,'2026-12-04');
+  assert.throws(()=>parseCeoSelection(new URLSearchParams({work_date:'2026-12-03'}),after),error=>error.status===409&&error.code==='OPERATING_DAY_CHANGED');
+});
+
+test('fresh requests reject revoked roles and sessions without reusing protected results',async()=>{
+  reset();assert.equal((await read()).response.status,200);const reads=state.calls.length;
+  state.ctx.role='farm_manager';assert.equal((await read()).response.status,403);assert.equal(state.calls.length,reads);
+  state.denied=401;assert.equal((await read()).response.status,401);assert.equal(state.calls.length,reads);
+  reset();state.ctx.role='system_admin';state.ctx.supportSessionId=id(999);assert.equal((await read()).response.status,200);const supportReads=state.calls.length;
+  state.ctx.supportSessionId=null;assert.equal((await read()).response.status,403);assert.equal(state.calls.length,supportReads);
+});
+
+test('authority revocation and midnight races at either resource snapshot return no protected success',async()=>{
+  for(const at of [1,2])for(const code of ['42501','40001','XX000']){
+    reset();state.rpcErrorAt=at;state.rpcErrorCode=code;
+    const {response,body}=await read({detail_farm_id:id(100)});assert.equal(response.status,code==='42501'?403:code==='40001'?409:503);
+    assert.ok(!('farms' in body));assert.ok(!('detail' in body));assert.doesNotMatch(JSON.stringify(body),/private database/);assert.match(response.headers.get('cache-control'),/no-store/);
+  }
+});
+
+test('failed approval counts and failed exact details cannot masquerade as zero work',async()=>{
+  reset();state.tables.governance_requests=new Error('private approval failure');let {body}=await read();assert.deepEqual(body.queues.approvals,{state:'failed'});assert.equal(body.queues.actions.state,'available');
+  reset();state.tables.operational_action_inbox=new Error('private action failure');const {response,body:failure}=await read({detail_farm_id:id(100)});
+  assert.equal(response.status,503);assert.ok(!('detail' in failure));assert.doesNotMatch(JSON.stringify(failure),/private action/);
+});
+
+test('large source and scope limits fail explicitly rather than returning truncated totals',async()=>{
+  reset(101);assert.equal((await read()).response.status,422);assert.equal(state.rpcCalls.length,0);
+  reset();const original=state.tables.flocks[0];for(let i=0;i<150;i++)state.tables.flocks.push({...original,id:id(3000+i)});
+  assert.equal((await read()).response.status,422);assert.equal(state.rpcCalls.length,0);
+  reset();state.tables.health_events=Array.from({length:2100},(_,i)=>({id:id(3000+i),org_id:org,flock_id:id(400),event_date:today,voided_at:null}));
+  const {response,body}=await read();assert.equal(response.status,422);assert.equal(body.code,'NARROW_SCOPE_REQUIRED');assert.ok(!('farms' in body));
+});
+
+test('exact action expansion stays bounded while its complete count remains available',async()=>{
+  reset();state.tables.operational_action_inbox=Array.from({length:120},(_,i)=>({id:id(3000+i),org_id:org,farm_id:id(100),title:`Fix ${i}`,status:'assigned',inbox_priority:1,due_at:'2099-01-01T00:00:00.000Z'}));
+  const {body}=await read({detail_farm_id:id(100)});assert.equal(body.detail.actions.items.length,50);assert.equal(body.detail.actions.total,120);assert.equal(body.detail.actions.hasMore,true);
+  assert.equal(new Set(body.detail.actions.items.map(a=>a.id)).size,50);assert.match(body.detail.actions.items[0].href,/#action-/);
 });
