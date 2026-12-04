@@ -10,6 +10,7 @@ import {deriveTodayWorkspace, type TodayWorkspaceData} from "../today-workspace/
 import {loadCeoWorkSummary} from "./summary.server";
 import {CEO_WORKSPACE_VERSION, CeoWorkspaceError, type CeoWorkspace, type CeoFarmStatus, type CeoBlocker, type CeoFarmDetail} from "./contracts";
 import {ceoCursor, cursorBinding, evidenceHash, parseCeoSelection} from "./selection";
+import {ceoStatusEnabled} from "./access.server";
 
 type Row = EvidenceRow;
 const db = governanceAdmin as any;
@@ -21,14 +22,7 @@ export async function loadCeoWorkspace(ctx: AccessContext, query: URLSearchParam
   const selection = parseCeoSelection(query, now), {scope: input, workDate} = selection;
   const binding = cursorBinding(ctx.orgId, selection);
   if (selection.cursor && selection.cursor.binding !== binding) throw new CeoWorkspaceError("CURSOR_SCOPE_CHANGED", 400);
-  const organization = await db.from("organizations").select("today_workspace_enabled,simplified_ceo_workspace_enabled,today_pilot_accepted_at").eq("id", ctx.orgId).maybeSingle();
-  if (organization.error) throw new CeoWorkspaceError("SOURCE_UNAVAILABLE", 503);
-  if (!organization.data) throw new CeoWorkspaceError("SCOPE_UNAVAILABLE", 403);
-  // The existing database pilot guard still prohibits these values. Task 7 must
-  // replace it with the reviewed evidence/release boundary before activation.
-  if (!organization.data.today_workspace_enabled || !organization.data.simplified_ceo_workspace_enabled
-    || !organization.data.today_pilot_accepted_at || !Number.isFinite(Date.parse(organization.data.today_pilot_accepted_at))
-    || Date.parse(organization.data.today_pilot_accepted_at) > now.getTime()) throw new CeoWorkspaceError("FEATURE_DISABLED", 404);
+  if (!await ceoStatusEnabled(ctx, now)) throw new CeoWorkspaceError("FEATURE_DISABLED", 404);
 
   let sourceReads = 0;
   const table = (name: string, columns = "*") => db.from(name).select(columns).eq("org_id", ctx.orgId);

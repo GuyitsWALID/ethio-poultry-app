@@ -25,9 +25,10 @@ Checkpoint evidence: `docs/deployment/ceo-foundation-checkpoint-2026-12-02.md`. 
   - Evidence: `docs/deployment/ceo-reader-verification-2026-12-04.md`. Twenty-four focused tests pass, with exact modeled endpoint budgets of 31 reads (33 with details) at 1/10/50 farms. PostgreSQL membership, caller identity, tenant and support-session checks passed in a rollback-only disposable local database. This is not deployed latency, signed-in/device acceptance or pilot evidence; those remain under Task 8.
 
 ## 4. Deliver Today's status
-- [ ] 4.1 Build compact heading/readiness summary and one farm list with manager, completion, blockers and freshness; remove duplicate home analytics/batch/pipeline blocks only with retained destinations.
-- [ ] 4.2 Add one inline farm expansion directly below its row with exact flock tasks, evidence and named contextual next actions; preserve scroll, URL and Back/Forward state.
-- [ ] 4.3 Fix refresh/retry cancellation/finally, stale-scope handling and denied-session cleanup; distinguish missing, no work, source failure, in progress and overdue.
+- [x] 4.1 Build compact heading/readiness summary and one farm list with manager, completion, blockers and freshness; remove duplicate home analytics/batch/pipeline blocks only with retained destinations.
+- [x] 4.2 Add one inline farm expansion directly below its row with exact flock tasks, evidence and named contextual next actions; preserve scroll, URL and Back/Forward state.
+- [x] 4.3 Fix refresh/retry cancellation/finally, stale-scope handling and denied-session cleanup; distinguish missing, no work, source failure, in progress and overdue.
+  - Evidence: `docs/deployment/ceo-status-ui-checkpoint-2026-12-04.md`. Sixty-three focused regressions pass, including URL/request races, bilingual rendering, gate-off fallback and retained-reader compatibility. Native browser/device acceptance and integrated release checks remain Tasks 6/8; no activation, deployment or remote migration is authorized by this checkpoint.
 
 ## 5. Connect attention, approvals and navigation
 - [ ] 5.1 Reuse existing Alerts for CEO Needs attention; preserve assignment, acknowledgment, verification, deadlines, evidence and revision/audit rules. Keep GET read-only and verification explicit.
