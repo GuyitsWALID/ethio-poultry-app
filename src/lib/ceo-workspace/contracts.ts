@@ -29,7 +29,7 @@ export type CeoFarmDetail = {
 };
 export type CeoWorkspace = {
   schemaVersion: typeof CEO_WORKSPACE_VERSION;
-  meta: {workDate: string; timezone: "Africa/Addis_Ababa"; generatedAt: string; scope: CeoScope; revision: string};
+  meta: {workDate: string; timezone: "Africa/Addis_Ababa"; generatedAt: string; scope: CeoScope; revision: string; managerTodayEnabled: boolean};
   summary: {farms: number; operatingFarms: number; requiredWorkCompleteFarms: number; closedFarms: number; lockedFarms: number; unfinishedFarms: number; setupBlockedFarms: number; noActiveFlockFarms: number};
   queues: Awaited<ReturnType<typeof loadCeoWorkSummary>>;
   farms: CeoFarmStatus[];

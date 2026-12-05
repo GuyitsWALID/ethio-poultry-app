@@ -115,8 +115,11 @@ try {
     await mount('role=manager&sidebar=1&enabled=false');
     await expect(primary.getByRole('link', {name: 'Manager Dashboard', exact: true})).toBeVisible();
     await expect(primary.getByRole('link', {name: 'Today', exact: true})).toHaveCount(0);
-    await mount('sidebar=1');
-    await expect(primary.getByRole('link', {name: 'Command Center', exact: true})).toBeVisible();
+    for (const query of ['sidebar=1', 'sidebar=1&enabled=false']) {
+      await mount(query);
+      await expect(primary.getByRole('link', {name: 'Today’s status', exact: true})).toBeVisible();
+      await expect(primary.getByRole('link', {name: 'Command Center', exact: true})).toHaveCount(0);
+    }
     const feedQuery = 'role=manager&legacyFeed=1&filter_view=1&filter_batchId=batch';
     await mount(feedQuery);
     await expect(page.getByRole('link', {name: "Open today's feeding", exact: true})).toBeVisible();

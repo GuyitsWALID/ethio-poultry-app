@@ -9,7 +9,7 @@ The CEO command center combines operational status, performance analysis and fol
 - Reuse existing Alerts, Farm performance, Governance, History and Flocks, with exact scoped links and safe return navigation.
 - Correct missing-evidence, cost/stock, lifecycle-coverage, work-count and refresh behavior in the retained CEO read path.
 - Add an authorized bounded CEO status read model, complete queue summaries, bilingual responsive presentation and role/rollout compatibility tests.
-- Specify evidenced CEO activation and independent rollback without bypassing the existing pilot guard.
+- Replace the legacy CEO dashboard at release, without a tenant toggle. Keep the manager Today toggle and use application rollback for the CEO replacement.
 
 ## Capabilities
 ### New Capabilities
@@ -21,6 +21,6 @@ No CEO routine farm entry, new ledger, alternative approval/action lifecycle, fo
 ## Related Changes and Release Boundary
 Preparatory proposal for Task 8.7 of `simplify-farm-operations`, linked to `unify-operational-history`, `unify-farm-performance`, `inherit-farm-warehouse-access` and `simplify-flock-lifecycle`.
 
-The real-farm pilot and other Task 8 evidence remain incomplete. Preparing this proposal does not satisfy Task 8.7's acceptance gate or authorize implementation/release. The existing database guard remains intact until a separately reviewed activation migration and evidenced release are approved. Staging remains frozen by owner instruction; production needs separate approval.
+The owner approved a direct CEO replacement rather than a separately enabled workspace. That decision supersedes the former CEO activation prerequisite only. It does not certify the Farm Manager pilot or authorize a live release. Leave the original database guard and unused CEO flag columns intact for backward compatibility. Staging remains frozen by owner instruction; production needs separate approval.
 
 Audit: [2026-12-02 findings](../../../docs/deployment/ceo-simplification-audit-2026-12-02.md).

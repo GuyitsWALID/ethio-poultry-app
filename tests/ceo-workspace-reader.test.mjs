@@ -17,8 +17,7 @@ const {GET,parseCeoSelection}=await import(`data:text/javascript;base64,${Buffer
 
 function reset(size=1){
   state.ctx={orgId:org,userId:ceo,role:'ceo',supportSessionId:null};state.denied=null;state.rpcCalls=[];state.mutate=false;state.rpcErrorAt=0;state.rpcErrorCode=null;
-  // In-memory enabled fixture only. No real pilot/rollout evidence or flag is changed.
-  state.tables={organizations:[{id:org,today_workspace_enabled:true,simplified_ceo_workspace_enabled:true,today_pilot_accepted_at:new Date(Date.now()-86400000).toISOString()}],
+  state.tables={organizations:[{id:org,today_workspace_enabled:true,simplified_ceo_workspace_enabled:false,today_pilot_accepted_at:null}],
     branches:[{id:branch,org_id:org,name:'Branch'}],farms:[],houses:[],batches:[],flocks:[],profiles:[{id:manager,org_id:org,full_name:'Manager',role:'farm_manager',is_active:true}],
     daily_farm_records:[],feed_day_closures:[],health_events:[],mortality_events:[],stock_ledger:[],daily_task_attestations:[],flock_recording_starts:[],farm_operating_days:[],scheduled_work_occurrences:[],user_farm_access:[],warehouses:[],operational_action_inbox:[],governance_requests:[]};
   for(let i=0;i<size;i++){
@@ -62,10 +61,19 @@ test('stable attention pagination has no duplicates and is bound to scope and ev
   state.tables.daily_farm_records[0].water_consumed_liters=null;assert.equal((await read({limit:'2',cursor})).response.status,409);
 });
 
-test('rollout denial happens before operational reads and cannot be enabled by request parameters',async()=>{
-  for(const change of [{today_workspace_enabled:false},{simplified_ceo_workspace_enabled:false},{today_pilot_accepted_at:null}]){
-    reset();Object.assign(state.tables.organizations[0],change);assert.equal((await read({enabled:'true'})).response.status,404);assert.deepEqual(state.calls.map(c=>c.table),['organizations']);assert.equal(state.rpcCalls.length,0);
-  }
+test('CEO oversight ignores retired flags and uses only observable checklist items with manager Today off',async()=>{
+  reset();state.tables.organizations[0].today_workspace_enabled=false;
+  state.tables.daily_task_attestations=[];
+  const response=await read({enabled:'false',detail_farm_id:id(100)});
+  assert.equal(response.response.status,200);
+  assert.equal(response.body.meta.managerTodayEnabled,false);
+  assert.deepEqual(response.body.farms[0].work,{complete:3,required:3,percent:100});
+  assert.deepEqual(response.body.detail.flocks[0].tasks.map(task=>task.code),['birds','feeding','eggs_water']);
+  assert.deepEqual(response.body.detail.farmTasks,[]);
+  state.tables.daily_farm_records[0].water_consumed_liters=null;
+  assert.equal((await read()).body.farms[0].work.complete,2);
+  reset();state.ctx.role='farm_manager';
+  assert.equal((await read({enabled:'true'})).response.status,403);assert.equal(state.calls.length,0);
 });
 
 test('role, stale-day, malformed selection and unavailable exact targets fail closed',async()=>{

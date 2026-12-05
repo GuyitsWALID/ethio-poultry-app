@@ -32,8 +32,8 @@ const statusMessageKey: Record<ActionStatus, `status.${ActionStatus}`> = {
 
 export function HeaderAlertBell() {
   const destination = useManagerDestination();
-  const {role,ceoWorkspaceEnabled}=useFarmScope();
-  const ceo=role==="ceo"&&ceoWorkspaceEnabled;
+  const {role}=useFarmScope();
+  const ceo=role==="ceo";
   const t = useTranslations("Notifications");
   const [center, setCenter] = useState<NotificationCenter | null>(null);
   const [attention, setAttention] = useState<ActionCard[]>([]);

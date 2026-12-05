@@ -107,6 +107,6 @@ export function ReportsWorkspace() {
   const {role, todayWorkspaceEnabled, loading} = useFarmScope();
   const t = useTranslations("ReportWorkspace");
   if (loading) return <p role="status">{t("loading")}</p>;
-  const legacy = role === "system_admin" || (role === "farm_manager" && !todayWorkspaceEnabled) || (!todayWorkspaceEnabled && (query?.get("view") === "advanced" || query?.has("report_id"))) || ["finding", "governance_request", "financial_period", "cost_entry"].some(key => query?.has(key));
-  return legacy ? <BranchReportWorkspace/> : todayWorkspaceEnabled && (role === "ceo" || role === "farm_manager") ? <FarmPerformanceWorkspace/> : <ConsolidatedReportWorkspace/>;
+  const legacy = role === "system_admin" || (role === "farm_manager" && !todayWorkspaceEnabled) || ["finding", "governance_request", "financial_period", "cost_entry"].some(key => query?.has(key));
+  return legacy ? <BranchReportWorkspace/> : (role === "ceo" || (role === "farm_manager" && todayWorkspaceEnabled)) ? <FarmPerformanceWorkspace/> : <ConsolidatedReportWorkspace/>;
 }

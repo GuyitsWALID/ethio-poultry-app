@@ -2401,12 +2401,14 @@
     "primaryNavigation": "ዋና ምናሌ",
     "addisAbaba": "አዲስ አበባ"
   },
-  "Navigation": {
+  "CeoNavigation": {
     "ceoStatus": "የዛሬ ሁኔታ",
     "ceoAttention": "ትኩረት የሚሹ",
     "ceoAccess": "መዳረሻ እና ተጠቃሚዎች",
     "skipWorkspace": "ወደ ዋናው ይዘት ዝለል",
-    "ceoReturn": "ወደ የዛሬ ሁኔታ ተመለስ",
+    "ceoReturn": "ወደ የዛሬ ሁኔታ ተመለስ"
+  },
+  "Navigation": {
     "scheduler": "የሥራ መርሐ ግብር",
     "expensesPurchases": "ወጪዎችና ግዢዎች",
     "performance": "የእርሻ አፈጻጸም",

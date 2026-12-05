@@ -40,7 +40,7 @@ const routeTitles = [
   ["/app/reconciliation", "recordChecks", "groups.automaticVerification"],
 ] as const;
 
-export function AppShell({ children, viewerRole, todayWorkspaceEnabled, ceoWorkspaceEnabled = false }: { children: React.ReactNode; viewerRole: ActiveRole | null; todayWorkspaceEnabled: boolean; ceoWorkspaceEnabled?: boolean }) {
+export function AppShell({ children, viewerRole, todayWorkspaceEnabled }: { children: React.ReactNode; viewerRole: ActiveRole | null; todayWorkspaceEnabled: boolean }) {
   const pathname = usePathname();
   const query = useSearchParams();
   const router = useRouter();
@@ -48,6 +48,7 @@ export function AppShell({ children, viewerRole, todayWorkspaceEnabled, ceoWorks
   const tCommon = useTranslations("Common");
   const tPage = useTranslations("PageTitles");
   const navigation = useTranslations("Navigation");
+  const ceoNavigation = useTranslations("CeoNavigation");
   const destinations = useTranslations("ManagerDestinations");
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [support, setSupport] = useState<{ id:string;expiresAt: string; orgName: string } | null>(null);
@@ -69,15 +70,15 @@ export function AppShell({ children, viewerRole, todayWorkspaceEnabled, ceoWorks
 
   const route = routeTitles.find(([prefix]) => pathname === prefix || pathname.startsWith(`${prefix}/`));
   const feedMode = pathname === "/app/feeding-log" ? feedSecondaryMode(query, todayWorkspaceEnabled && viewerRole === "farm_manager") : null;
-  const ceoTitle = viewerRole==="ceo"&&ceoWorkspaceEnabled ? ceoPrimaryLabel(pathname) : undefined;
-  const pageTitle = ceoTitle ? navigation(ceoTitle) : pathname === "/app/expenses-purchases" ? navigation("expensesPurchases") : pathname === "/app/scheduler" ? navigation("scheduler") : feedMode ? feedMode === "template_management" ? navigation("templates") : destinations("weights") : todayWorkspaceEnabled && (viewerRole === "ceo" || viewerRole === "farm_manager") && ["/app/reports", "/app/analytics"].includes(pathname) ? tPage("farmPerformance") : tPage(route?.[1] ?? "operationsWorkspace");
+  const ceoTitle = viewerRole==="ceo" ? ceoPrimaryLabel(pathname) : undefined;
+  const pageTitle = ceoTitle ? ceoTitle==="ceoStatus"||ceoTitle==="ceoAttention" ? ceoNavigation(ceoTitle) : navigation(ceoTitle) : pathname === "/app/expenses-purchases" ? navigation("expensesPurchases") : pathname === "/app/scheduler" ? navigation("scheduler") : feedMode ? feedMode === "template_management" ? navigation("templates") : destinations("weights") : todayWorkspaceEnabled && (viewerRole === "ceo" || viewerRole === "farm_manager") && ["/app/reports", "/app/analytics"].includes(pathname) ? tPage("farmPerformance") : tPage(route?.[1] ?? "operationsWorkspace");
   const pageGroup = tPage(route?.[2] ?? "groups.poultryManagement");
 
   return (
     <div className="min-h-screen bg-sand-50">
-      {ceoTitle ? <a href="#workspace-content" className="sr-only z-[200] min-h-12 rounded-lg bg-white px-4 py-3 font-semibold text-forest-900 focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:ring-2 focus:ring-forest-700">{navigation("skipWorkspace")}</a> : null}
+      {ceoTitle ? <a href="#workspace-content" className="sr-only z-[200] min-h-12 rounded-lg bg-white px-4 py-3 font-semibold text-forest-900 focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:ring-2 focus:ring-forest-700">{ceoNavigation("skipWorkspace")}</a> : null}
       <div className="flex min-h-screen">
-        <AppSidebar viewerRole={viewerRole} todayWorkspaceEnabled={todayWorkspaceEnabled} ceoWorkspaceEnabled={ceoWorkspaceEnabled} mobileOpen={mobileNavOpen} onMobileClose={() => setMobileNavOpen(false)} />
+        <AppSidebar viewerRole={viewerRole} todayWorkspaceEnabled={todayWorkspaceEnabled} mobileOpen={mobileNavOpen} onMobileClose={() => setMobileNavOpen(false)} />
 
         <div className="flex min-w-0 flex-1 flex-col">
           {support ? <div role="status" className="sticky top-0 z-[60] flex flex-wrap items-center justify-center gap-3 bg-ember-600 px-4 py-2 text-center text-xs font-semibold text-white"><span>Support access active for {support.orgName}. Every read and change is audited. Expires {new Date(support.expiresAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}.</span><button type="button" onClick={()=>void endSupport()} className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-white/30 px-3 hover:bg-white/10"><ShieldX className="h-3.5 w-3.5"/>End support session</button></div> : null}

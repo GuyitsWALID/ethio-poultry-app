@@ -2401,12 +2401,14 @@
     "primaryNavigation": "Primary navigation",
     "addisAbaba": "Addis Ababa"
   },
-  "Navigation": {
+  "CeoNavigation": {
     "ceoStatus": "Today’s status",
     "ceoAttention": "Needs attention",
     "ceoAccess": "Access & Users",
     "skipWorkspace": "Skip to workspace content",
-    "ceoReturn": "Back to today’s status",
+    "ceoReturn": "Back to today’s status"
+  },
+  "Navigation": {
     "scheduler": "Scheduler",
     "expensesPurchases": "Expenses & purchases",
     "performance": "Farm performance",

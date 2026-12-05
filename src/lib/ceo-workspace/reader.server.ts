@@ -10,7 +10,6 @@ import {deriveTodayWorkspace, type TodayWorkspaceData} from "../today-workspace/
 import {loadCeoWorkSummary} from "./summary.server";
 import {CEO_WORKSPACE_VERSION, CeoWorkspaceError, type CeoWorkspace, type CeoFarmStatus, type CeoBlocker, type CeoFarmDetail} from "./contracts";
 import {ceoCursor, cursorBinding, evidenceHash, parseCeoSelection} from "./selection";
-import {ceoStatusEnabled} from "./access.server";
 
 type Row = EvidenceRow;
 const db = governanceAdmin as any;
@@ -22,7 +21,13 @@ export async function loadCeoWorkspace(ctx: AccessContext, query: URLSearchParam
   const selection = parseCeoSelection(query, now), {scope: input, workDate} = selection;
   const binding = cursorBinding(ctx.orgId, selection);
   if (selection.cursor && selection.cursor.binding !== binding) throw new CeoWorkspaceError("CURSOR_SCOPE_CHANGED", 400);
-  if (!await ceoStatusEnabled(ctx, now)) throw new CeoWorkspaceError("FEATURE_DISABLED", 404);
+  const organization = await db.from("organizations").select("today_workspace_enabled").eq("id",ctx.orgId).maybeSingle();
+  if(organization.error)throw new CeoWorkspaceError("SOURCE_UNAVAILABLE",503);
+  if(!organization.data)throw new CeoWorkspaceError("SCOPE_UNAVAILABLE",403);
+  // The manager setting selects the checklist, never the CEO's workspace or authority.
+  const managerTodayEnabled=Boolean(organization.data.today_workspace_enabled);
+  const requiredTask=(task:{required:boolean;applicable:boolean;code:string})=>task.required&&task.applicable&&
+    (managerTodayEnabled||["birds","feeding","eggs_water"].includes(task.code));
 
   let sourceReads = 0;
   const table = (name: string, columns = "*") => db.from(name).select(columns).eq("org_id", ctx.orgId);
@@ -129,7 +134,7 @@ export async function loadCeoWorkspace(ctx: AccessContext, query: URLSearchParam
           healthFingerprint: String(token.health_fingerprint), suppliesFingerprint: String(token.supplies_fingerprint), healthAttestationFingerprint: String(attestations.find(a => a.flock_id === f.id && a.task_code === "health_deaths")?.source_fingerprint ?? "") || null, suppliesAttestationFingerprint: String(attestations.find(a => a.flock_id === f.id && a.task_code === "routine_supplies")?.source_fingerprint ?? "") || null};
       })};
     dataByFarm.set(farmId, data);
-    const workspace = deriveTodayWorkspace(data, {farmId, workDate}, false), required = workspace.flocks.flatMap(f => f.tasks).filter(t => t.required && t.applicable);
+    const workspace = deriveTodayWorkspace(data, {farmId, workDate}, false), required = workspace.flocks.flatMap(f => f.tasks).filter(requiredTask);
     const complete = required.filter(t => t.state === "complete").length;
     const managers = assignments.filter(a => a.farm_id === farmId && profiles.some(p => p.id === a.profile_id));
     const manager = managers.length === 1 ? profiles.find(p => p.id === managers[0].profile_id)! : null;
@@ -148,7 +153,7 @@ export async function loadCeoWorkspace(ctx: AccessContext, query: URLSearchParam
       liveBirds: members.filter(f => !f.completed_at).reduce((sum, f) => sum + Number(f.current_count ?? 0), 0), work: {complete, required: required.length, percent: required.length ? Math.round(complete / required.length * 100) : null},
       feed: {closed: members.filter(f => closures.some(c => c.flock_id === f.id && c.status === "closed")).length, expected: members.length}, latestEvidenceAt: timestamps.at(-1) ?? null};
   }).sort((a, b) => priority[a.state] - priority[b.state] || a.id.localeCompare(b.id));
-  const revision = evidenceHash([before, rows]);
+  const revision = evidenceHash([before, rows, managerTodayEnabled]);
   if (selection.cursor && selection.cursor.revision !== revision) throw new CeoWorkspaceError("EVIDENCE_CHANGED", 409);
   const afterIndex = selection.cursor ? rows.findIndex(f => f.id === selection.cursor!.after) : -1;
   if (selection.cursor && afterIndex < 0) throw new CeoWorkspaceError("INVALID_CURSOR", 400);
@@ -163,15 +168,16 @@ export async function loadCeoWorkspace(ctx: AccessContext, query: URLSearchParam
       .or(actionFilter).order("inbox_priority").order("due_at").order("id").limit(51);
     if (actions.error || !Number.isSafeInteger(actions.count) || !Array.isArray(actions.data)) throw new CeoWorkspaceError("SOURCE_UNAVAILABLE", 503);
     const flocks = workspace.flocks.map(f => {
-      const {id, code, type, batchLabel, houseLabel, ageDays, openingBirds, feedClosed, feedActualKg, eggsWaterSummary, healthSummary, suppliesSummary, tasks} = f;
+      const {id, code, type, batchLabel, houseLabel, ageDays, openingBirds, feedClosed, feedActualKg, eggsWaterSummary, healthSummary, suppliesSummary} = f;
+      const tasks=f.tasks.filter(requiredTask);
       return {id, code, type, batchLabel, houseLabel, ageDays, openingBirds, feedClosed, feedActualKg, eggsWaterSummary, healthSummary, suppliesSummary, tasks,
         completed: Boolean(data.flocks.find(row => row.id === id)?.completedAt), lifecycleStatus: String(operatingFlocks.find(row => row.id === id)?.status), missingRequired: tasks.filter(t => t.required && t.applicable && t.state !== "complete").map(t => t.code)};
     });
-    detail = {farm, flocks, farmTasks: workspace.farmTasks.filter(t => t.code === "review_finish"), dependencies: flocks.filter(f => f.missingRequired.length).map(f => ({flockId: f.id, tasks: f.missingRequired})),
+    detail = {farm, flocks, farmTasks: managerTodayEnabled?workspace.farmTasks.filter(t => t.code === "review_finish"):[], dependencies: flocks.filter(f => f.missingRequired.length).map(f => ({flockId: f.id, tasks: f.missingRequired})),
       actions: {items: actions.data.slice(0, 50).map((a: Row) => ({id: String(a.id), title: String(a.title), status: String(a.status) as CeoFarmDetail["actions"]["items"][number]["status"], dueAt: String(a.due_at), href: `/app/alerts#action-${a.id}`})), total: actions.count, hasMore: actions.data.length > 50}, revision,
       capabilities: {canRecord: false, canAssign: ctx.role === "ceo", canApprove: ctx.role === "ceo"}};
   }
-  return {schemaVersion: CEO_WORKSPACE_VERSION, meta: {workDate, timezone: "Africa/Addis_Ababa", generatedAt: now.toISOString(), scope: input, revision},
+  return {schemaVersion: CEO_WORKSPACE_VERSION, meta: {workDate, timezone: "Africa/Addis_Ababa", generatedAt: now.toISOString(), scope: input, revision, managerTodayEnabled},
     summary: {farms: rows.length, operatingFarms: rows.filter(f => f.activeFlocks > 0).length, requiredWorkCompleteFarms: rows.filter(f => f.work.required > 0 && f.work.complete === f.work.required).length, closedFarms: rows.filter(f => f.operatingDay === "closed").length, lockedFarms: rows.filter(f => f.operatingDay === "locked").length, unfinishedFarms: rows.filter(f => f.work.complete < f.work.required).length, setupBlockedFarms: rows.filter(f => f.state === "setup_needed").length, noActiveFlockFarms: rows.filter(f => !f.applicableFlocks).length},
     queues: await loadCeoWorkSummary(ctx, workScope, now), farms: page, page: {total: rows.length, nextCursor: afterIndex + 1 + page.length < rows.length ? ceoCursor(page.at(-1)!.id, binding, revision) : null}, detail};
 }

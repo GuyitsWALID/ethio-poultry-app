@@ -1,14 +1,14 @@
 ## ADDED Requirements
 
 ### Requirement: Distinct CEO oversight destinations
-The system SHALL provide gated CEO primary destinations for Today's status, Needs attention, Farm performance and Approvals using existing operational authority. History, Flocks and authorized setup/exceptional tools SHALL remain reachable without adding routine Farm Manager entry rights.
+The system SHALL provide CEO primary destinations for Today's status, Needs attention, Farm performance and Approvals using existing operational authority. History, Flocks and authorized setup/exceptional tools SHALL remain reachable without adding routine Farm Manager entry rights.
 
 #### Scenario: CEO inspects and follows up on a farm
-- **WHEN** an effectively enabled CEO selects a farm on Today's status
+- **WHEN** an authorized CEO selects a farm on Today's status
 - **THEN** one inline detail section SHALL open below that farm and named actions SHALL preserve its exact context in the existing attention, history, performance or authorized correction workflow
 
 #### Scenario: Other presentations are preserved
-- **WHEN** the organization is not effectively enabled or the viewer is a Farm Manager or Admin
+- **WHEN** the viewer is a Farm Manager or Admin outside an explicitly approved support session
 - **THEN** the system SHALL preserve the applicable existing navigation and permissions
 
 ### Requirement: Authoritative and complete status evidence
@@ -48,13 +48,13 @@ The system SHALL provide English/Amharic controls and structured explanations, s
 - **WHEN** a CEO inspects a farm on a narrow Amharic viewport with keyboard or touch
 - **THEN** its status, date and action controls SHALL remain readable and operable and details SHALL expand beneath the selected row
 
-### Requirement: Evidenced tenant-specific activation and safe rollback
-The system SHALL retain the current CEO pilot guard until a separately reviewed forward change introduces authorized immutable acceptance/release evidence and atomic rollout operations. CEO activation SHALL require genuine accepted pilot evidence, manager Today enabled and the separate CEO flag; ordinary direct writes or fabricated timestamps SHALL NOT grant acceptance.
+### Requirement: Single CEO dashboard and application rollback
+The system SHALL replace the legacy CEO dashboard at the existing URL without a tenant enablement switch. Authorization SHALL continue to depend on current role, tenant and approved support. The manager Today toggle SHALL NOT govern CEO availability, but SHALL determine which workflow checks can be included in completion. Retired CEO flag fields SHALL NOT be written or used to select the workspace.
 
-#### Scenario: Pilot evidence is incomplete
-- **WHEN** owner/partner approval or automated tests exist but required real-farm pilot evidence does not
-- **THEN** planning and behind-flag development SHALL NOT certify the pilot or permit activation
+#### Scenario: Manager Today is disabled
+- **WHEN** an authorized CEO opens the workspace for that organization
+- **THEN** the new workspace SHALL show core evidence available from legacy entry and SHALL NOT report Today-only confirmations or day review as required or complete.
 
-#### Scenario: CEO presentation is rolled back
-- **WHEN** an authorized CEO-only rollback disables the CEO presentation
-- **THEN** compatible legacy CEO presentation SHALL return without disabling manager Today, deleting work, weakening access or restoring known incorrect calculations
+#### Scenario: A release must be rolled back
+- **WHEN** the release operator redeploys the previous compatible application
+- **THEN** manager Today and offline drafts SHALL remain unchanged, and the release SHALL NOT require a schema rollback or organization flag edit. A CEO release SHALL NOT certify the manager pilot.

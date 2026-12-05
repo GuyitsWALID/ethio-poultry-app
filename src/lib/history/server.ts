@@ -23,10 +23,12 @@ async function all(read: (start: number, end: number) => PromiseLike<{data: unkn
 
 export async function loadHistoryScope(ctx: AccessContext, db: Db = governanceAdmin, warehouseScope = effectiveWarehouseIds): Promise<Scope> {
   if (ctx.role !== "ceo" && ctx.role !== "farm_manager") throw new HistoryError("ACCESS_DENIED", 403);
-  const org = await db.from("organizations").select("today_workspace_enabled").eq("id", ctx.orgId).maybeSingle();
-  if (org.error) throw new HistoryError("LOAD_FAILED", 503);
-  if (!org.data?.today_workspace_enabled) throw new HistoryError("FEATURE_DISABLED", 403);
   const restricted = ctx.role === "farm_manager", now = new Date().toISOString();
+  if (restricted) {
+    const org = await db.from("organizations").select("today_workspace_enabled").eq("id", ctx.orgId).maybeSingle();
+    if (org.error) throw new HistoryError("LOAD_FAILED", 503);
+    if (!org.data?.today_workspace_enabled) throw new HistoryError("FEATURE_DISABLED", 403);
+  }
   const assignments = restricted ? await all((start, end) => db.from("user_farm_access").select("id,farm_id").eq("org_id", ctx.orgId).eq("profile_id", ctx.userId).is("revoked_at", null).lte("starts_at", now).or(`expires_at.is.null,expires_at.gt.${now}`).order("id").range(start, end)) : null;
   const farmIds = assignments?.map(row => text(row.farm_id));
   const farms = farmIds?.length === 0 ? [] : await all((start, end) => {

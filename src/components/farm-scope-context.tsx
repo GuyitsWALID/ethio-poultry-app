@@ -35,7 +35,6 @@ type ScopeContextValue = {
   role: string | null;
   isFarmManager: boolean;
   todayWorkspaceEnabled: boolean;
-  ceoWorkspaceEnabled: boolean;
   loading: boolean;
   scope: ScopeState;
   setScope: React.Dispatch<React.SetStateAction<ScopeState>>;
@@ -96,12 +95,12 @@ function normalizeScope(scope: ScopeState, options: { branches: Branch[]; farms:
 }
 const ScopeContext = createContext<ScopeContextValue | null>(null);
 
-export function FarmScopeProvider({ children, viewerRole, todayWorkspaceEnabled = false, ceoWorkspaceEnabled = false }: { children: React.ReactNode; viewerRole: ActiveRole | null; todayWorkspaceEnabled?: boolean; ceoWorkspaceEnabled?: boolean }) {
+export function FarmScopeProvider({ children, viewerRole, todayWorkspaceEnabled = false }: { children: React.ReactNode; viewerRole: ActiveRole | null; todayWorkspaceEnabled?: boolean }) {
   const pathname = usePathname();
-  return <Suspense fallback={<p role="status" className="p-6 text-forest-700">Loading workspace…</p>}><PageScopeProvider key={pathname} pathname={pathname} viewerRole={viewerRole} todayWorkspaceEnabled={todayWorkspaceEnabled} ceoWorkspaceEnabled={ceoWorkspaceEnabled}>{children}</PageScopeProvider></Suspense>;
+  return <Suspense fallback={<p role="status" className="p-6 text-forest-700">Loading workspace…</p>}><PageScopeProvider key={pathname} pathname={pathname} viewerRole={viewerRole} todayWorkspaceEnabled={todayWorkspaceEnabled}>{children}</PageScopeProvider></Suspense>;
 }
 
-function PageScopeProvider({ children, pathname, viewerRole, todayWorkspaceEnabled, ceoWorkspaceEnabled }: { children: React.ReactNode; pathname: string; viewerRole: ActiveRole | null; todayWorkspaceEnabled: boolean; ceoWorkspaceEnabled: boolean }) {
+function PageScopeProvider({ children, pathname, viewerRole, todayWorkspaceEnabled }: { children: React.ReactNode; pathname: string; viewerRole: ActiveRole | null; todayWorkspaceEnabled: boolean }) {
   const searchParams = useSearchParams();
   const search = searchParams.toString();
   const destinationKey = ["finding", "flock", "batch", "record", "record_id", "source_id", "approval", "authorization", "request"].map(key => searchParams.get(key) ?? "").join("|");
@@ -231,7 +230,6 @@ function PageScopeProvider({ children, pathname, viewerRole, todayWorkspaceEnabl
         role: viewerRole,
         isFarmManager: viewerRole === "farm_manager",
         todayWorkspaceEnabled,
-        ceoWorkspaceEnabled,
         loading,
         scope,
         setScope,
