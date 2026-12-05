@@ -2404,6 +2404,8 @@
   "Navigation": {
     "ceoStatus": "የዛሬ ሁኔታ",
     "ceoAttention": "ትኩረት የሚሹ",
+    "ceoAccess": "መዳረሻ እና ተጠቃሚዎች",
+    "skipWorkspace": "ወደ ዋናው ይዘት ዝለል",
     "ceoReturn": "ወደ የዛሬ ሁኔታ ተመለስ",
     "scheduler": "የሥራ መርሐ ግብር",
     "expensesPurchases": "ወጪዎችና ግዢዎች",

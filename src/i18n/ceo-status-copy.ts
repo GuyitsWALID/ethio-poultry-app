@@ -16,6 +16,7 @@ const en = {
   cycles: "Inspect flocks and cycles", commercial: "Open customer pipeline",
   historyFarm: "Choose a farm to inspect its records in History.",
   addis: "Addis Ababa time", status: "Status", overdueAction: "Overdue",
+  detailReady: "Farm details loaded", overviewLinks: "History and performance",
 };
 const am: typeof en = {
   title: "የዛሬ ሁኔታ", help: "የእያንዳንዱን እርሻ አስፈላጊ ሥራ ይከታተሉ። መመዝገብ የእርሻ አስተዳዳሪው ሥራ ነው።",
@@ -35,6 +36,7 @@ const am: typeof en = {
   cycles: "መንጋዎችን እና ዑደቶችን መርምር", commercial: "የደንበኛ ሂደትን ክፈት",
   historyFarm: "መዝገቦቹን በታሪክ ለማየት እርሻ ይምረጡ።",
   addis: "የአዲስ አበባ ሰዓት", status: "ሁኔታ", overdueAction: "ጊዜው ያለፈ",
+  detailReady: "የእርሻ ዝርዝር ታይቷል", overviewLinks: "ታሪክ እና አፈጻጸም",
 };
 export const ceoStatusCopy = {en, am};
 export const ceoStatusTerms: Record<"en" | "am", Record<string, string>> = {

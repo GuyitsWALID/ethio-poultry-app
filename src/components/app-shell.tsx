@@ -75,6 +75,7 @@ export function AppShell({ children, viewerRole, todayWorkspaceEnabled, ceoWorks
 
   return (
     <div className="min-h-screen bg-sand-50">
+      {ceoTitle ? <a href="#workspace-content" className="sr-only z-[200] min-h-12 rounded-lg bg-white px-4 py-3 font-semibold text-forest-900 focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:ring-2 focus:ring-forest-700">{navigation("skipWorkspace")}</a> : null}
       <div className="flex min-h-screen">
         <AppSidebar viewerRole={viewerRole} todayWorkspaceEnabled={todayWorkspaceEnabled} ceoWorkspaceEnabled={ceoWorkspaceEnabled} mobileOpen={mobileNavOpen} onMobileClose={() => setMobileNavOpen(false)} />
 
@@ -102,7 +103,7 @@ export function AppShell({ children, viewerRole, todayWorkspaceEnabled, ceoWorks
 
           <GovernanceAuthorizationBanner />
           <Suspense><HistoryReturn/></Suspense>
-          <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</main>
+          <main id="workspace-content" tabIndex={ceoTitle ? -1 : undefined} className="min-w-0 flex-1 scroll-mt-24 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</main>
         </div>
       </div>
     </div>

@@ -2404,6 +2404,8 @@
   "Navigation": {
     "ceoStatus": "Today’s status",
     "ceoAttention": "Needs attention",
+    "ceoAccess": "Access & Users",
+    "skipWorkspace": "Skip to workspace content",
     "ceoReturn": "Back to today’s status",
     "scheduler": "Scheduler",
     "expensesPurchases": "Expenses & purchases",

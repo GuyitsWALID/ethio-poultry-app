@@ -60,7 +60,7 @@ type NavItem = {
   href: string;
   label?: string;
   managerMessageKey?: ManagerNavigationMessageKey;
-  navigationKey?: "today" | "flocks" | "alerts" | "historyMore" | "history" | "reports" | "performance" | "more" | "approvals" | "templates" | "recordChecks" | "scheduler" | "expensesPurchases" | "ceoStatus" | "ceoAttention";
+  navigationKey?: "today" | "flocks" | "alerts" | "historyMore" | "history" | "reports" | "performance" | "more" | "approvals" | "templates" | "recordChecks" | "scheduler" | "expensesPurchases" | "ceoStatus" | "ceoAttention" | "ceoAccess";
 };
 
 type NavSection = {
@@ -261,8 +261,10 @@ export function AppSidebar({ viewerRole, todayWorkspaceEnabled, ceoWorkspaceEnab
   }, [ceoWorkspaceEnabled, todayWorkspaceEnabled, viewerRole]);
   const footer = viewerRole === "farm_manager" ? tManagerNavigation("assignedBranchScope") : "Organization Scope";
   const brand = viewerRole === "farm_manager" ? tManagerNavigation("brand") : "Poultry Farms";
-  const sectionLabel = (section: NavSection) => section.navigationKey ? tNavigation(section.navigationKey) : section.managerMessageKey ? tManagerNavigation(section.managerMessageKey) : section.title;
-  const itemLabel = (item: NavItem) => item.navigationKey ? tNavigation(item.navigationKey) : item.managerMessageKey ? tManagerNavigation(item.managerMessageKey) : item.label ?? item.id;
+  const pageTitle = useTranslations("PageTitles");
+  const ceoNav = viewerRole==="ceo"&&ceoWorkspaceEnabled;
+  const sectionLabel = (section: NavSection) => section.id==="ceoStatus" ? pageTitle("groups.executiveOversight") : section.navigationKey ? tNavigation(section.navigationKey) : section.managerMessageKey ? tManagerNavigation(section.managerMessageKey) : section.title;
+  const itemLabel = (item: NavItem) => ceoNav&&item.id==="accessUsers" ? tNavigation("ceoAccess") : ceoNav&&(item.id==="branchNetwork"||item.id==="operatingDays"||item.id==="recordChecks") ? pageTitle(item.id) : item.navigationKey ? tNavigation(item.navigationKey) : item.managerMessageKey ? tManagerNavigation(item.managerMessageKey) : item.label ?? item.id;
   const visibleNavSections = useMemo(
     () => navSections.filter((section) => section.items.length > 0),
     [navSections]
@@ -335,7 +337,7 @@ export function AppSidebar({ viewerRole, todayWorkspaceEnabled, ceoWorkspaceEnab
                   key={item.href}
                   href={item.href}
                   onClick={onMobileClose}
-                  className={`flex h-11 w-11 items-center justify-center rounded-xl transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 ${
+                  className={`flex ${ceoNav?"h-12 w-12":"h-11 w-11"} items-center justify-center rounded-xl transition motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 ${
                     active
                       ? "bg-sand-50 text-forest-900 shadow-sm"
                       : "text-sand-100 hover:bg-white/10 hover:text-white"
@@ -360,7 +362,7 @@ export function AppSidebar({ viewerRole, todayWorkspaceEnabled, ceoWorkspaceEnab
                         [section.id]: !isOpen,
                       }))
                     }
-                    className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sand-200 transition hover:bg-white/[.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+                    className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sand-200 transition motion-reduce:transition-none hover:bg-white/[.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 ${ceoNav?"min-h-12":""}`}
                     aria-expanded={isOpen}
                   >
                     <span className="text-[10px] font-semibold uppercase tracking-[0.22em]">
@@ -385,7 +387,7 @@ export function AppSidebar({ viewerRole, todayWorkspaceEnabled, ceoWorkspaceEnab
                             href={item.href}
                             onClick={onMobileClose}
                             aria-current={active ? "page" : undefined}
-                            className={`relative flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 ${
+                            className={`relative flex ${ceoNav?"min-h-12":"min-h-11"} w-full items-center gap-3 rounded-xl px-3 py-2 transition motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 ${
                               active
                                 ? "bg-sand-50 font-semibold text-forest-900 shadow-sm before:absolute before:-left-1 before:h-6 before:w-1 before:rounded-full before:bg-amber-500"
                                 : "text-sand-100 hover:bg-white/[.07] hover:text-white"

@@ -1,0 +1,8 @@
+# CEO localization and accessibility checkpoint — 2026-12-05
+
+- **6.1:** Localized the new oversight labels, action states, overdue indicators and distinct recovery messages in English and Amharic. Dates use the shared Addis Ababa and Ethiopian-calendar helpers; links and machine dates remain Gregorian. Source titles and names retain their recorded text. Financial destinations keep their existing shared formatting.
+- **6.2:** The status board wraps long names, keeps unique labelled regions under each farm, and announces detail readiness without duplicating the visible timestamp. The gated app shell adds a keyboard skip link; primary/sidebar targets and status controls use 48px minimum sizing and visible focus.
+- **Executed:** 48 focused tests, two real Chromium component-fixture tests, scoped ESLint and strict OpenSpec validation. Chromium checked 320×640, 768×1024 and 1024×768 in both languages: no horizontal overflow, 48px minimum visible controls, Enter/Space and touch emulation, focus, one expanded row, Back/Forward, reduced motion, and evidence in the accessibility tree. Inspected Amharic portrait and English landscape fixture screenshots.
+- **Limits:** Browser tests use the real status component and app styles with mock API and navigation boundaries, not a signed-in tenant. The accessibility tree was inspected; no physical reader/device or spoken announcement was tested. Signed-in/cross-device journeys and full TypeScript/build checks remain release acceptance. No migrations, push, deployment or pilot/rollout changes.
+
+The Web Interface Guidelines review informed the focus, wrapping, and live-region changes: https://raw.githubusercontent.com/vercel-labs/web-interface-guidelines/main/command.md

@@ -38,7 +38,7 @@ Checkpoint evidence: `docs/deployment/ceo-foundation-checkpoint-2026-12-02.md`. 
 
 ## 6. Complete localization/accessibility
 - [x] 6.1 Translate new labels, statuses, errors and generated explanations; use shared Ethiopian date/Addis/number/ETB helpers and preserve source text.
-- [ ] 6.2 Verify narrow screen/tablet orientations, 48px targets, keyboard/screen-reader behavior, reduced motion and data alternatives; inspect both English/Amharic layouts.
+- [x] 6.2 Verify narrow screen/tablet orientations, 48px targets, keyboard/screen-reader behavior, reduced motion and data alternatives; inspect both English/Amharic layouts.
 
 ## 7. Prepare evidenced activation and rollback
 - [ ] 7.1 Review tenant-scoped acceptance/release data and narrow operations; preserve the current guard until the reviewed forward migration is approved.
