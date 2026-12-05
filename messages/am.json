@@ -1267,6 +1267,8 @@
     "revisionCouldNotBeSubmitted": "ማሻሻያው ሊቀርብ አልቻለም።",
     "theRevisedRequestWasSubmittedButEvidenceUploadFailed": "የተሻሻለው ጥያቄ ቀርቧል፣ ግን ማስረጃ መላክ አልተቻለም።",
     "governanceDeskCouldNotLoad": "የማጽደቂያ ዝርዝር ሊጫን አልቻለም።",
+    "approvalUnavailable": "ይህ የማጽደቂያ ጥያቄ አይገኝም።",
+    "moreApprovalRequests": "ተጨማሪ ጥያቄዎችን አሳይ",
     "proposalCouldNotBeSubmitted": "ጥያቄው ሊቀርብ አልቻለም።",
     "theProposalWasSubmittedButEvidenceUploadFailed": "ጥያቄው ቀርቧል፣ ግን ማስረጃ መላክ አልተቻለም።",
     "healthEvidenceRecordedWithItsVeterinarianRecommendationAndImplementationStatus": "የጤና ማስረጃው ከእንስሳት ሐኪም ምክር እና ከትግበራ ሁኔታ ጋር ተመዝግቧል።",

@@ -1267,6 +1267,8 @@
     "revisionCouldNotBeSubmitted": "Revision could not be submitted.",
     "theRevisedRequestWasSubmittedButEvidenceUploadFailed": "The revised request was submitted, but evidence upload failed.",
     "governanceDeskCouldNotLoad": "Governance desk could not load.",
+    "approvalUnavailable": "This approval request is unavailable.",
+    "moreApprovalRequests": "Load more requests",
     "proposalCouldNotBeSubmitted": "Proposal could not be submitted.",
     "theProposalWasSubmittedButEvidenceUploadFailed": "The proposal was submitted, but evidence upload failed.",
     "healthEvidenceRecordedWithItsVeterinarianRecommendationAndImplementationStatus": "Health evidence recorded with its veterinarian recommendation and implementation status.",

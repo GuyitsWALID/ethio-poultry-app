@@ -1,5 +1,6 @@
 import type {TodayTask, TodayFlockContext} from "../today-workspace/contracts";
 import type {loadCeoWorkSummary} from "./summary.server";
+import type {ActionStatus} from "../action-desk-contract";
 
 export const CEO_WORKSPACE_VERSION = 1 as const;
 export type CeoScope = {branchId?: string; farmId?: string; houseId?: string; flockId?: string; batchId?: string};
@@ -22,7 +23,7 @@ export type CeoFarmDetail = {
   }>;
   farmTasks: TodayTask[];
   dependencies: Array<{flockId: string; tasks: string[]}>;
-  actions: {items: Array<{id: string; title: string; status: string; dueAt: string; href: string}>; total: number; hasMore: boolean};
+  actions: {items: Array<{id: string; title: string; status: ActionStatus; dueAt: string; href: string}>; total: number; hasMore: boolean};
   revision: string;
   capabilities: {canRecord: false; canAssign: boolean; canApprove: boolean};
 };

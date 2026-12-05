@@ -168,7 +168,7 @@ export async function loadCeoWorkspace(ctx: AccessContext, query: URLSearchParam
         completed: Boolean(data.flocks.find(row => row.id === id)?.completedAt), lifecycleStatus: String(operatingFlocks.find(row => row.id === id)?.status), missingRequired: tasks.filter(t => t.required && t.applicable && t.state !== "complete").map(t => t.code)};
     });
     detail = {farm, flocks, farmTasks: workspace.farmTasks.filter(t => t.code === "review_finish"), dependencies: flocks.filter(f => f.missingRequired.length).map(f => ({flockId: f.id, tasks: f.missingRequired})),
-      actions: {items: actions.data.slice(0, 50).map((a: Row) => ({id: String(a.id), title: String(a.title), status: String(a.status), dueAt: String(a.due_at), href: `/app/alerts#action-${a.id}`})), total: actions.count, hasMore: actions.data.length > 50}, revision,
+      actions: {items: actions.data.slice(0, 50).map((a: Row) => ({id: String(a.id), title: String(a.title), status: String(a.status) as CeoFarmDetail["actions"]["items"][number]["status"], dueAt: String(a.due_at), href: `/app/alerts#action-${a.id}`})), total: actions.count, hasMore: actions.data.length > 50}, revision,
       capabilities: {canRecord: false, canAssign: ctx.role === "ceo", canApprove: ctx.role === "ceo"}};
   }
   return {schemaVersion: CEO_WORKSPACE_VERSION, meta: {workDate, timezone: "Africa/Addis_Ababa", generatedAt: now.toISOString(), scope: input, revision},

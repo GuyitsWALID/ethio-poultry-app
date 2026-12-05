@@ -15,6 +15,7 @@ const en = {
   dependencies: "Finish the required flock tasks before the day can close.",
   cycles: "Inspect flocks and cycles", commercial: "Open customer pipeline",
   historyFarm: "Choose a farm to inspect its records in History.",
+  addis: "Addis Ababa time", status: "Status", overdueAction: "Overdue",
 };
 const am: typeof en = {
   title: "የዛሬ ሁኔታ", help: "የእያንዳንዱን እርሻ አስፈላጊ ሥራ ይከታተሉ። መመዝገብ የእርሻ አስተዳዳሪው ሥራ ነው።",
@@ -33,6 +34,7 @@ const am: typeof en = {
   dependencies: "ቀኑን ከመዝጋት በፊት የመንጋውን አስፈላጊ ሥራ ያጠናቅቁ።",
   cycles: "መንጋዎችን እና ዑደቶችን መርምር", commercial: "የደንበኛ ሂደትን ክፈት",
   historyFarm: "መዝገቦቹን በታሪክ ለማየት እርሻ ይምረጡ።",
+  addis: "የአዲስ አበባ ሰዓት", status: "ሁኔታ", overdueAction: "ጊዜው ያለፈ",
 };
 export const ceoStatusCopy = {en, am};
 export const ceoStatusTerms: Record<"en" | "am", Record<string, string>> = {
@@ -41,8 +43,11 @@ export const ceoStatusTerms: Record<"en" | "am", Record<string, string>> = {
 };
 export function ceoStatusError(code: string, am: boolean) {
   if (code === "AUTH_REQUIRED") return am ? "ክፍለ ጊዜው አልቋል። እንደገና ይግቡ።" : "Your session expired. Sign in again.";
+  if (code === "ACCESS_UNAVAILABLE") return am ? "መዳረሻዎን ማረጋገጥ አልተቻለም። እንደገና ይሞክሩ።" : "Your access could not be checked. Retry.";
   if (["ACCESS_DENIED", "SCOPE_UNAVAILABLE", "ROLE_NOT_ALLOWED"].includes(code)) return am ? "ለዚህ ወሰን መዳረሻ አይገኝም።" : "Access to this scope is unavailable.";
   if (code === "FEATURE_DISABLED") return am ? "ይህ የሥራ ቦታ ጠፍቷል። ገጹን እንደገና ይክፈቱ።" : "This workspace has been disabled. Reload the page.";
+  if (code === "DETAIL_UNAVAILABLE") return am ? "የተመረጠው እርሻ በዚህ ወሰን አይገኝም። ሌላ እርሻ ይምረጡ።" : "The selected farm is unavailable in this scope. Choose another farm.";
+  if (code === "OPERATING_DAY_CHANGED") return am ? "በአዲስ አበባ አዲስ የሥራ ቀን ጀምሯል። የዛሬን ሁኔታ ለማየት ያድሱ።" : "A new operating day started in Addis Ababa. Refresh for today’s status.";
   if (code === "NARROW_SCOPE_REQUIRED") return am ? "አነስተኛ ቅርንጫፍ ወይም እርሻ ይምረጡ።" : "Choose a smaller branch or farm scope.";
   if (/CURSOR|CHANGED|CONFLICT/.test(code)) return am ? "ማስረጃው ተቀይሯል። ወደ መጀመሪያው እርሻ ይመለሱና ያድሱ።" : "Evidence changed. Return to the first farms and refresh.";
   if (/INVALID|SCOPE_REQUIRED/.test(code)) return am ? "ማጣሪያው ልክ አይደለም። ማጣሪያዎችን ያጽዱ።" : "These filters are invalid. Clear the filters.";

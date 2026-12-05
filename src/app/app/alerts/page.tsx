@@ -17,6 +17,7 @@ import { NotificationSettingsPanel } from "@/components/notifications/notificati
 import { formatOperationDate, formatOperationDateTime } from "@/i18n/formats";
 import type { AppLocale } from "@/i18n/locale";
 import {alertDestinationKey, managerInboxMatches, orderInbox} from "@/lib/alerts-inbox";
+import {ceoStatusError} from "@/i18n/ceo-status-copy";
 
 const tone = { high: "border-red-200 bg-red-50 text-red-700", medium: "border-amber-200 bg-amber-50 text-amber-800", low: "border-sand-200 bg-sand-50 text-forest-700" };
 const statusTone: Record<ActionStatus, string> = { open: "bg-sand-100 text-forest-700", assigned: "bg-sky-50 text-sky-700", acknowledged: "bg-sky-50 text-sky-700", in_progress: "bg-amber-50 text-amber-800", awaiting_verification: "bg-violet-50 text-violet-700", escalated: "bg-red-50 text-red-700", resolved: "bg-green-50 text-green-700" };
@@ -79,13 +80,15 @@ export default function AlertsPage() {
       if (sequence !== loadSequence.current) return;
       if (!response.ok) {
         if (response.status === 401 || response.status === 403) {setDesk(null); setOwners({}); setDialog(null);}
-        throw new Error(body?.error ?? t("errors.load"));
+        const gatedCEO=role==="ceo"&&ceoWorkspaceEnabled;
+        const code=response.status===401?"AUTH_REQUIRED":response.status===403?"ACCESS_DENIED":response.status===400?"INVALID_SELECTION":null;
+        throw new Error(gatedCEO ? code ? ceoStatusError(code,locale==="am") : t("errors.load") : body?.error ?? t("errors.load"));
       }
       setDesk(previous => cursor && previous ? {...body, actions: [...new Map([...previous.actions, ...body.actions].map((action: ActionCard) => [action.actionId, action])).values()], page: {...body.page, total: previous.page?.total ?? body.page?.total}} : body as ActionDesk);
       if (refreshError) setError(refreshError);
     } catch (value) { if (sequence === loadSequence.current) setError(value instanceof Error ? value.message : t("errors.load")); }
     finally { if (sequence === loadSequence.current) setLoading(false); }
-  }, [t,role,ceoWorkspaceEnabled,queueFarm,queueBranch,queueOverdue,exactAction]);
+  }, [t,role,ceoWorkspaceEnabled,queueFarm,queueBranch,queueOverdue,exactAction,locale]);
 
   useEffect(() => { void load(); }, [load]);
   useEffect(() => {

@@ -3,6 +3,7 @@
 
 import {useLocale, useTranslations} from "next-intl";
 import { formatOperationDateTime} from "@/i18n/formats";
+import {ceoStatusError} from "@/i18n/ceo-status-copy";
 
 import { usePageFilter, ResetPageFilters, PageSelectFilter } from "@/components/page-filter-controls";
 
@@ -172,11 +173,11 @@ export function GovernanceDesk() {
   const [desk, setDesk] = useState<Desk | null>(null); const [loading, setLoading] = useState(true); const [message, setMessage] = useState("");
   const [draft, setDraft] = useState<Draft>(emptyDraft); const [files, setFiles] = useState<File[]>([]); const [decision, setDecision] = useState<RequestRow | null>(null); const [revision, setRevision] = useState<RequestRow | null>(null);
   const active = useRef<AbortController|null>(null);
-  const [readError,setReadError]=useState(false);
+  const [readError,setReadError]=useState<string|null>(null);
   const load = useCallback(async (cursor?:string) => {
     active.current?.abort();
     const controller=new AbortController();active.current=controller;
-    setLoading(true);setReadError(false);
+    setLoading(true);setReadError(null);
     try {
       const params=new URLSearchParams();
       if(target)params.set("request_id",target);
@@ -186,10 +187,10 @@ export function GovernanceDesk() {
       const response=await fetch(`/api/governance/desk?${params}`,{cache:"no-store",signal:controller.signal});
       if(controller.signal.aborted)return;
       if(response.status===401||response.status===403){setDesk(null);setDecision(null);setRevision(null);}
-      if(!response.ok)throw Error();
+      if(!response.ok){setReadError(response.status===401?"AUTH_REQUIRED":response.status===403?"ACCESS_DENIED":response.status===400?"INVALID_SELECTION":"SOURCE_UNAVAILABLE");return;}
       const data:Desk=await response.json();
       if(!controller.signal.aborted)setDesk(previous=>cursor&&previous?{...data,requests:[...new Map([...previous.requests,...data.requests].map(row=>[row.id,row])).values()]}:data);
-    }catch{if(!controller.signal.aborted)setReadError(true);}
+    }catch{if(!controller.signal.aborted)setReadError("SOURCE_UNAVAILABLE");}
     finally{if(!controller.signal.aborted)setLoading(false);}
   },[target,exactFarm,exactBranch]);
   useEffect(() => {
@@ -236,10 +237,10 @@ export function GovernanceDesk() {
         <label className="grid gap-2 text-sm font-semibold">{ui("supportingFiles")}<span className="text-xs font-normal text-forest-500">{ui("optionalPDFOrPhotoUpToFiveFilesAnd8")}</span><span className="flex items-center gap-2 rounded-xl border border-dashed border-sand-300 p-3"><Upload className="h-4 w-4"/><input type="file" multiple accept="application/pdf,image/jpeg,image/png,image/webp" onChange={(event) => setFiles(Array.from(event.target.files ?? []).slice(0, 5))} className="text-sm font-normal"/></span></label><button className="min-h-11 rounded-xl bg-forest-900 px-5 text-sm font-semibold text-white">{ui("sendProposalToCEO")}</button>
       </form> : <div className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-4">{[{ title: ui("lifecycleChange"), copy: ui("createPlaceTransferCloseOrArchiveBirds"), href: "/app/flocks" }, { title: ui("lockedDailyRecord"), copy: ui("openTheAffectedDateAndRequestItsExactCorrection"), href: "/app/daily-records" }, { title: ui("feedConfiguration"), copy: ui("proposeFeedTemplatesOrWarningThresholds"), href: "/app/feeding-log" }, { title: ui("recordCheck"), copy: ui("startWithTheMismatchAndIdentifyWhichSourceIsWrong"), href: "/app/reconciliation" }].map((card) => <Link key={card.title} href={card.href} className="group rounded-xl border border-sand-200 p-4 transition hover:border-forest-500 hover:bg-sand-50"><FileCheck2 className="h-5 w-5 text-forest-700"/><h3 className="mt-3 font-semibold text-forest-950">{card.title}</h3><p className="mt-1 text-sm leading-5 text-forest-600">{card.copy}</p><span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-forest-800">{ui("openSourcePage")} <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-1"/></span></Link>)}</div>}
     </section> : null}
-    {readError ? <p role="alert">{ui("governanceDeskCouldNotLoad")}</p> : null}
-    {target&&!loading&&desk&&!desk.requests.some(row=>row.id===target) ? <p role="status">{locale==="am"?"ጥያቄው አይገኝም።":"This approval request is unavailable."}</p> : null}
+    {readError ? <p role="alert">{readError==="SOURCE_UNAVAILABLE"?ui("governanceDeskCouldNotLoad"):ceoStatusError(readError,locale==="am")}</p> : null}
+    {target&&!loading&&desk&&!desk.requests.some(row=>row.id===target) ? <p role="status">{ui("approvalUnavailable")}</p> : null}
     {loading ? <section className="grid gap-3">{[1, 2, 3].map((value) => <div key={value} className="h-36 animate-pulse rounded-2xl bg-sand-100"/>)}</section> : !desk || (target && !desk.requests.some(row=>row.id===target)) ? null : sections.map((section) => { const rows = (desk?.requests ?? []).filter((row) => target ? row.id===target && section.statuses.includes(row.status) : section.statuses.includes(row.status) && (!requester || row.requester_name_snapshot===requester) && (!farmFilter || row.context_snapshot?.farmName===farmFilter) && (!warehouseFilter || row.context_snapshot?.warehouseName===warehouseFilter) && (!requestType || row.request_type===requestType) && (!statusFilter || row.status===statusFilter)); return <section key={section.title} className="space-y-3"><div className="flex items-end justify-between"><div><p className="text-xs font-semibold uppercase tracking-wider text-forest-500">{ui("governanceQueue")}</p><h2 className="mt-1 font-display text-2xl text-forest-950">{section.title}</h2></div><span className="text-sm text-forest-500">{feedback("requests", {count: rows.length})}</span></div>{rows.length ? rows.map((row) => <RequestCard key={row.id} row={row} role={role} onDecide={setDecision} onRevise={setRevision}/>) : <div className="rounded-2xl border border-dashed border-sand-300 bg-white p-6 text-center"><CheckCircle2 className="mx-auto h-6 w-6 text-leaf-600"/><p className="mt-2 text-sm font-semibold text-forest-900">{ui("nothingWaitingHere")}</p></div>}</section>; })}
-    {!target && desk?.page.nextCursor ? <button type="button" disabled={loading} onClick={()=>void load(desk.page.nextCursor ?? undefined)} className="min-h-12 rounded-xl border border-sand-300 px-4 font-semibold">{locale==="am"?"ተጨማሪ ጥያቄዎችን አሳይ":"Load more requests"}</button> : null}
+    {!target && desk?.page.nextCursor ? <button type="button" disabled={loading} onClick={()=>void load(desk.page.nextCursor ?? undefined)} className="min-h-12 rounded-xl border border-sand-300 px-4 font-semibold">{ui("moreApprovalRequests")}</button> : null}
     {role ? <GovernanceAuditHistory role={role}/> : null}
     {decision ? <DecisionPanel row={decision} onClose={() => setDecision(null)} onDone={load}/> : null}{revision ? <RevisionPanel row={revision} onClose={() => setRevision(null)} onDone={load}/> : null}
   </main>;
