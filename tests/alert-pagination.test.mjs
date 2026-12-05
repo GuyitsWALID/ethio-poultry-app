@@ -31,3 +31,10 @@ test("bell is read-only and omits history/owner option loading; refresh is expli
   assert.match(api,/export async function POST/);
   assert.doesNotMatch(api.slice(api.indexOf("export async function GET"),api.indexOf("export async function POST")),/refreshActionDesk\(/);
 });
+test("opening Alerts reads the desk without verifying sources until explicitly requested", async () => {
+  const page = await readFile(new URL("../src/app/app/alerts/page.tsx", import.meta.url), "utf8");
+  assert.match(page, /async \(refresh = false, cursor\?/);
+  assert.match(page, /if \(refresh\) \{\s*const check = await fetch\("\/api\/alerts\/actions", \{method: "POST"/);
+  assert.equal([...page.matchAll(/load\(true\)/g)].length, 1);
+  assert.match(page, /onClick=\{\(\) => void load\(true\)\}/);
+});

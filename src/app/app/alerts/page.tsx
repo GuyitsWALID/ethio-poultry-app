@@ -51,7 +51,7 @@ export default function AlertsPage() {
   const [linkedActionId, setLinkedActionId] = useState("");
   const loadSequence = useRef(0);
 
-  const load = useCallback(async (refresh = true, cursor?: string) => {
+  const load = useCallback(async (refresh = false, cursor?: string) => {
     const sequence = ++loadSequence.current;
     setLoading(true); setError("");
     try {
@@ -67,7 +67,10 @@ export default function AlertsPage() {
       const response = await fetch(`/api/alerts/actions?${params}`, { cache: "no-store" });
       const body = await response.json();
       if (sequence !== loadSequence.current) return;
-      if (!response.ok) throw new Error(body?.error ?? t("errors.load"));
+      if (!response.ok) {
+        if (response.status === 401 || response.status === 403) {setDesk(null); setOwners({}); setDialog(null);}
+        throw new Error(body?.error ?? t("errors.load"));
+      }
       setDesk(previous => cursor && previous ? {...body, actions: [...new Map([...previous.actions, ...body.actions].map((action: ActionCard) => [action.actionId, action])).values()], page: {...body.page, total: previous.page?.total ?? body.page?.total}} : body as ActionDesk);
       if (refreshError) setError(refreshError);
     } catch (value) { if (sequence === loadSequence.current) setError(value instanceof Error ? value.message : t("errors.load")); }
@@ -152,7 +155,7 @@ export default function AlertsPage() {
           </fieldset>
           <div className="flex shrink-0 flex-wrap items-center gap-2">
             <ResetPageFilters/>
-            <button type="button" onClick={() => void load()} disabled={loading} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-sand-50 px-4 py-2 text-sm font-semibold text-forest-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />{t("inbox.refresh")}</button>
+            <button type="button" onClick={() => void load(true)} disabled={loading} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-sand-50 px-4 py-2 text-sm font-semibold text-forest-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />{t("inbox.refresh")}</button>
           </div>
         </div>
       </div>

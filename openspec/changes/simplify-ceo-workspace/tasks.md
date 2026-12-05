@@ -31,7 +31,7 @@ Checkpoint evidence: `docs/deployment/ceo-foundation-checkpoint-2026-12-02.md`. 
   - Evidence: `docs/deployment/ceo-status-ui-checkpoint-2026-12-04.md`. Sixty-three focused regressions pass, including URL/request races, bilingual rendering, gate-off fallback and retained-reader compatibility. Native browser/device acceptance and integrated release checks remain Tasks 6/8; no activation, deployment or remote migration is authorized by this checkpoint.
 
 ## 5. Connect attention, approvals and navigation
-- [ ] 5.1 Reuse existing Alerts for CEO Needs attention; preserve assignment, acknowledgment, verification, deadlines, evidence and revision/audit rules. Keep GET read-only and verification explicit.
+- [x] 5.1 Reuse existing Alerts for CEO Needs attention; preserve assignment, acknowledgment, verification, deadlines, evidence and revision/audit rules. Keep GET read-only and verification explicit.
 - [ ] 5.2 Reuse existing Governance Approvals; add compatible pending-first stable pagination/exact-request reads beyond 250 requests. Keep submitted action verification separate and preserve previews, protected correction apply, return links, expiry rules and stale-decision protection.
 - [ ] 5.3 Add gated CEO sidebar/header behavior and four primary routes; retain History/Flocks and authorized More tools. Resolve one effective state from current server identity in layout/context/home/API, independently of manager-only activation; manager/Admin/disabled navigation stays unchanged.
 - [ ] 5.4 Repair contextual links from status cards, bell, farm/flock inspection and legacy aliases; preserve findings, approvals, financial targets and legacy editors without blanket redirects.
