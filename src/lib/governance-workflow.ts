@@ -13,6 +13,7 @@ import {loadArchivedCorrectionContext, prepareArchivedCorrection} from "@/lib/fl
 import {prepareRecordingStart} from "@/lib/recording-start";
 import {prepareEggSourceCorrection} from "@/lib/egg-sale-sources.server";
 import {governanceCursorFilter, governancePageSize, paginateGovernanceRows, type parseGovernancePage} from "./governance-pagination";
+import {ceoQueueScope} from "./ceo-workspace/queue-scope.server";
 
 const requestTypes = ["batch_create","batch_archive","flock_place","flock_transfer","flock_close","flock_archive","feed_template","breed_target","health_schedule","warning_threshold","locked_correction","void_record","egg_opening_balance","sales_unit_conversion","batch_cycle_create","batch_cycle_close","archived_cycle_correction","recording_start","egg_sale_sources"] as const;
 const sourceTables = new Set(["flocks","batches","batch_cycles","feed_control_settings","daily_farm_records","daily_sales_records","health_events","vaccination_events","feeding_session_records","biosecurity_checks","batch_weight_check_tasks"]);
@@ -186,14 +187,13 @@ export async function loadGovernanceDesk(ctx:AccessContext, page:Partial<ReturnT
     ]);
     accessible={farms:new Set(farms.map(row=>String(row.farm_id))),warehouses:new Set((warehouses.data??[]).map(row=>String(row.warehouse_id)))};
   }
-  const summaryScope=page.farm
-    ? {farms:new Set(!accessible.farms || accessible.farms.has(page.farm) ? [page.farm] : []),warehouses:new Set<string>()}
-    : accessible;
+  const scoped=ctx.role==="ceo"&&!page.target&&Boolean(page.farm||page.branch);
+  const summaryScope=scoped?await ceoQueueScope(ctx,page.farm,page.branch):accessible;
   const visibility=governanceVisibility(ctx,accessible),selection=governanceScopeFilter(summaryScope);
   const base=()=>{
     let query=db.from("governance_requests").select("*").eq("org_id",ctx.orgId);
     if(visibility)query=query.or(visibility);
-    if(page.farm&&selection)query=query.or(selection);
+    if(scoped&&selection)query=query.or(selection);
     return query;
   };
   const read=async(pending:boolean,limit:number)=>{
@@ -211,7 +211,7 @@ export async function loadGovernanceDesk(ctx:AccessContext, page:Partial<ReturnT
   }else{
     const pending=page.cursor?.pending===false?[]:await read(true,governancePageSize+1);
     const remaining=governancePageSize+1-pending.length;
-    const result=paginateGovernanceRows([...pending,...(remaining>0?await read(false,remaining):[])],page.farm);
+    const result=paginateGovernanceRows([...pending,...(remaining>0?await read(false,remaining):[])],page.farm,page.branch);
     rows=result.page;nextCursor=result.nextCursor;
   }
   const summary=await readGovernanceSummary(db,ctx,summaryScope);

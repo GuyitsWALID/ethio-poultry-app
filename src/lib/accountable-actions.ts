@@ -202,8 +202,8 @@ function scopedActions(ctx: AccessContext, ids: Awaited<ReturnType<typeof scope>
   return query;
 }
 
-export async function loadActionDesk(ctx: AccessContext, options: {cursor?: string; target?: string; header?: boolean} = {}): Promise<ActionDesk> {
-  const ids = await scope(ctx);
+export async function loadActionDesk(ctx: AccessContext, options: {cursor?: string; target?: string; header?: boolean; selectedScope?: Awaited<ReturnType<typeof scope>>; overdue?:boolean} = {}): Promise<ActionDesk> {
+  const ids = ctx.role==="ceo"&&options.selectedScope ? options.selectedScope : await scope(ctx);
   const cursor = options.cursor ? z.object({priority: z.number().int().min(0).max(3), dueAt: z.string().datetime({offset: true}), id: z.string().uuid()}).parse(JSON.parse(options.cursor)) : undefined;
   const pageSize = options.header ? 30 : 50;
   const selection = options.header
@@ -211,6 +211,7 @@ export async function loadActionDesk(ctx: AccessContext, options: {cursor?: stri
     : "*,owner:profiles!operational_actions_owner_id_fkey(full_name),operational_action_events(id,event_type,actor_name_snapshot,actor_role_snapshot,note,created_at)";
   let query = scopedActions(ctx, ids, selection, cursor).in("status", activeStatuses).order("inbox_priority").order("due_at").order("id").limit(pageSize + 1);
   if (options.target) query = query.eq("id", z.string().uuid().parse(options.target));
+  if (options.overdue && !options.target) query=query.lt("due_at",new Date().toISOString());
   if (!options.header) query = query.order("created_at", {referencedTable: "operational_action_events", ascending: false})
     .order("id", {referencedTable: "operational_action_events", ascending: false}).limit(8, {referencedTable: "operational_action_events"});
   const { data, error, count } = await query;

@@ -2402,6 +2402,7 @@
   "Navigation": {
     "ceoStatus": "የዛሬ ሁኔታ",
     "ceoAttention": "ትኩረት የሚሹ",
+    "ceoReturn": "ወደ የዛሬ ሁኔታ ተመለስ",
     "scheduler": "የሥራ መርሐ ግብር",
     "expensesPurchases": "ወጪዎችና ግዢዎች",
     "performance": "የእርሻ አፈጻጸም",

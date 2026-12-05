@@ -21,6 +21,12 @@ test("exact IDs and cursors reject malformed or ambiguous queries",()=>{
     assert.throws(()=>parseGovernancePage(new URLSearchParams(params)));
   }
 });
+test("an approval cursor cannot be replayed at another farm or branch",()=>{
+  const rows=Array.from({length:26},(_,i)=>({id:id(i),status:"pending",requested_at:"2026-12-05T01:02:03Z"}));
+  const {nextCursor:cursor}=paginateGovernanceRows(rows,id(301),id(401));
+  assert.equal(parseGovernancePage(new URLSearchParams({cursor,farm_id:id(301),branch_id:id(401)})).cursor.branch,id(401));
+  assert.throws(()=>parseGovernancePage(new URLSearchParams({cursor,farm_id:id(301),branch_id:id(402)})));
+});
 test("exact reads share the authorized tenant query and only load supporting evidence for returned IDs",async()=>{
   const code=await readFile(new URL("../src/lib/governance-workflow.ts",import.meta.url),"utf8");
   const desk=code.slice(code.indexOf("export async function loadGovernanceDesk"),code.indexOf("export async function refreshGovernanceRequestContext"));

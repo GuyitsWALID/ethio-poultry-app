@@ -2402,6 +2402,7 @@
   "Navigation": {
     "ceoStatus": "Today’s status",
     "ceoAttention": "Needs attention",
+    "ceoReturn": "Back to today’s status",
     "scheduler": "Scheduler",
     "expensesPurchases": "Expenses & purchases",
     "performance": "Farm performance",

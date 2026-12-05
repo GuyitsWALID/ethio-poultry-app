@@ -91,7 +91,7 @@ test("all primary callers use the shared module without mutating server action r
   const read = path => readFile(new URL(`../${path}`, import.meta.url), "utf8");
   const alerts = await read("src/app/app/alerts/page.tsx"), bell = await read("src/components/header-alert-bell.tsx"), today = await read("src/components/today/embedded-task-card.tsx"), birds = await read("src/components/today/bird-check-card.tsx"), feed = await read("src/app/app/feeding-log/page.tsx");
   assert.match(alerts, /route: destination\(action.route\)/);
-  assert.match(bell, /route: destination\(action.route\)/);
+  assert.match(bell, /route: ceo \? ceoActionHref\(action.actionId\) : destination\(action.route\)/);
   assert.match(bell, /route: destination\(item.route\)/);
   assert.match(today, /managerDestination\(route/);
   assert.doesNotMatch(today, /useManagerDestination/);

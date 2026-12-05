@@ -160,7 +160,7 @@ function RequestCard({ row, role, onDecide, onRevise }: { row: RequestRow; role:
 }
 
 export function GovernanceDesk() {
-  const locale = useLocale(), search = useSearchParams(), target = search.get("request"), exactFarm = search.get("approvals_farm");
+  const locale = useLocale(), search = useSearchParams(), target = search.get("request"), exactFarm = search.get("queue_farm"), exactBranch = search.get("queue_branch");
   const ui = useTranslations("OperationUI");
   const feedback = useTranslations("OperationFeedback");
   const fieldLabel = useGovernanceFieldLabel();
@@ -182,6 +182,7 @@ export function GovernanceDesk() {
       if(target)params.set("request_id",target);
       else if(cursor)params.set("cursor",cursor);
       if(exactFarm&&!target)params.set("farm_id",exactFarm);
+      if(exactBranch&&!target)params.set("branch_id",exactBranch);
       const response=await fetch(`/api/governance/desk?${params}`,{cache:"no-store",signal:controller.signal});
       if(controller.signal.aborted)return;
       if(response.status===401||response.status===403){setDesk(null);setDecision(null);setRevision(null);}
@@ -190,7 +191,7 @@ export function GovernanceDesk() {
       if(!controller.signal.aborted)setDesk(previous=>cursor&&previous?{...data,requests:[...new Map([...previous.requests,...data.requests].map(row=>[row.id,row])).values()]}:data);
     }catch{if(!controller.signal.aborted)setReadError(true);}
     finally{if(!controller.signal.aborted)setLoading(false);}
-  },[target,exactFarm]);
+  },[target,exactFarm,exactBranch]);
   useEffect(() => {
     void load(); const params = new URLSearchParams(window.location.search); const proposed = params.get("proposed_values"); let values: DraftValue[] = [];
     if (proposed) try { values = Object.entries(JSON.parse(proposed) as Record<string, unknown>).map(([field, value]) => ({ field, value: draftValue(value) })); } catch { /* Invalid query context is ignored safely. */ }

@@ -1,7 +1,8 @@
 import { accessJson,getAccessContext,isAccessResponse } from "@/lib/access-context";
 import { submitGovernanceRequest,type GovernanceInput } from "@/lib/governance-workflow";
 import { hasCapability } from "@/lib/permissions";
-export {GET} from "../desk/route";
+import {readDesk} from "@/lib/governance-desk-route.server";
+export function GET(request:Request){return readDesk(request,false)}
 
 export async function POST(request:Request){
   const ctx=await getAccessContext({tenant:true});if(isAccessResponse(ctx))return ctx;

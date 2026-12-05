@@ -6,6 +6,7 @@ import { useFarmScope } from "@/components/farm-scope-context";
 import {useManagerDestination} from "@/components/today/today-entry-link";
 
 import Link from "next/link";
+import {useSearchParams} from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight, BellRing, CheckCircle2, Clock3, History, RefreshCw, Search, ShieldAlert, UserCheck, X } from "lucide-react";
@@ -33,6 +34,9 @@ export default function AlertsPage() {
   const tNotifications = useTranslations("Notifications");
   const schedulerText = useTranslations("Scheduler");
   const { farms, role, ceoWorkspaceEnabled } = useFarmScope();
+  const search=useSearchParams();
+  const queueFarm=search.get("queue_farm"),queueBranch=search.get("queue_branch"),queueOverdue=search.get("queue_overdue");
+  const exactAction=search.get("action_id");
   const navigation = useTranslations("Navigation");
   const [farm, setFarm] = usePageFilter<string>("farm", "");
   const [severity, setSeverity] = usePageFilter<string>("severity", "");
@@ -63,8 +67,13 @@ export default function AlertsPage() {
       }
       const params = new URLSearchParams();
       if (cursor) params.set("cursor", cursor);
-      const target = window.location.hash.startsWith("#action-") ? window.location.hash.slice(8) : "";
+      const target = exactAction ?? (window.location.hash.startsWith("#action-") ? window.location.hash.slice(8) : "");
       if (target) params.set("action_id", target);
+      if(role==="ceo"&&ceoWorkspaceEnabled&&!target){
+        if(queueFarm)params.set("queue_farm",queueFarm);
+        if(queueBranch)params.set("queue_branch",queueBranch);
+        if(queueOverdue==="1")params.set("queue_overdue","1");
+      }
       const response = await fetch(`/api/alerts/actions?${params}`, { cache: "no-store" });
       const body = await response.json();
       if (sequence !== loadSequence.current) return;
@@ -76,19 +85,19 @@ export default function AlertsPage() {
       if (refreshError) setError(refreshError);
     } catch (value) { if (sequence === loadSequence.current) setError(value instanceof Error ? value.message : t("errors.load")); }
     finally { if (sequence === loadSequence.current) setLoading(false); }
-  }, [t]);
+  }, [t,role,ceoWorkspaceEnabled,queueFarm,queueBranch,queueOverdue,exactAction]);
 
   useEffect(() => { void load(); }, [load]);
   useEffect(() => {
     const readHash = () => {
       setSettingsOpen(window.location.hash === "#notification-settings");
-      setLinkedActionId(window.location.hash.startsWith("#action-") ? window.location.hash.slice(8) : "");
+      setLinkedActionId(exactAction ?? (window.location.hash.startsWith("#action-") ? window.location.hash.slice(8) : ""));
     };
     readHash();
     const changed = () => {readHash(); void load(false);};
     window.addEventListener("hashchange", changed);
     return () => window.removeEventListener("hashchange", changed);
-  }, [load]);
+  }, [load,exactAction]);
   useEffect(() => {
     const id = settingsOpen ? "notification-settings" : !loading && linkedActionId ? `action-${linkedActionId}` : null;
     if (id) window.requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({block: "start"}));
@@ -184,7 +193,7 @@ export default function AlertsPage() {
 
     {linkedActionId ? <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sand-200 bg-white p-4">
       <p>{t(actions.some(action => action.actionId === linkedActionId) ? "inbox.linked" : "inbox.unavailable")}</p>
-      <button type="button" onClick={() => {setLinkedActionId(""); window.history.replaceState(null, "", window.location.pathname + window.location.search); void load(false);}} className="min-h-11 rounded-xl border border-sand-300 px-4 font-semibold">{t("inbox.showInbox")}</button>
+      <button type="button" onClick={() => {setLinkedActionId(""); const query=new URLSearchParams(window.location.search);query.delete("action_id");window.history.replaceState(null, "", window.location.pathname + "?" + query); if(!exactAction)void load(false);}} className="min-h-11 rounded-xl border border-sand-300 px-4 font-semibold">{t("inbox.showInbox")}</button>
     </div> : null}
     {isManager && !linkedActionId ? <nav aria-label={t("inbox.views")} className="flex flex-wrap gap-2">
       {(["mine", "unassigned", "verification"] as const).map(tab => <button key={tab} type="button" aria-pressed={managerView === tab} onClick={() => setView(tab)} className={`min-h-12 rounded-xl border px-4 py-2 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${managerView === tab ? "border-forest-900 bg-forest-900 text-white" : "border-sand-300 bg-white text-forest-900"}`}>

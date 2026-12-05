@@ -2,6 +2,9 @@
 "use client";
 
 import Link from "next/link";
+import {useLocale} from "next-intl";
+import {ceoInspectionHref} from "@/lib/ceo-workspace/navigation";
+import {ceoStatusCopy} from "@/i18n/ceo-status-copy";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Activity, ArrowLeft, ArrowRight, Bird, CheckCircle2, ClipboardCheck, Egg, Gauge, HeartPulse, Loader2, PackageCheck, RefreshCw, ShieldAlert, Warehouse } from "lucide-react";
 
@@ -14,7 +17,8 @@ function Badge({status}:{status:keyof typeof statusLabel}){const tone=status==="
 function value(number:number|null,suffix="",digits=1){return number===null?"Unavailable":`${number.toLocaleString(undefined,{maximumFractionDigits:digits})}${suffix}`}
 
 export function OperationsDetailWorkspace({mode,farmId,houseId,flockId}:{mode:Mode;farmId?:string;houseId?:string;flockId?:string}){
-  const {flocks:scopeFlocks}=useFarmScope();const [data,setData]=useState<FarmMonitoringResponse|null>(null);const [loading,setLoading]=useState(true);const [error,setError]=useState("");
+  const {flocks:scopeFlocks,role,ceoWorkspaceEnabled}=useFarmScope();const [data,setData]=useState<FarmMonitoringResponse|null>(null);const [loading,setLoading]=useState(true);const [error,setError]=useState("");
+  const locale=useLocale();
   const load=useCallback(async()=>{setLoading(true);setError("");try{const response=await fetch("/api/farm-monitoring/dashboard");const json=await response.json();if(!response.ok)throw new Error(json?.error??"Could not load operational detail.");setData(json as FarmMonitoringResponse)}catch(value){setError(value instanceof Error?value.message:"Could not load operational detail.")}finally{setLoading(false)}},[]);
   useEffect(()=>{void load()},[load]);
   const farm=useMemo(()=>data?.farms.find((item)=>item.id===farmId||(houseId&&item.houses.some((house)=>house.id===houseId))||(flockId&&item.houses.some((house)=>house.flocks.some((flock)=>flock.id===flockId))))??null,[data,farmId,flockId,houseId]);
@@ -27,8 +31,9 @@ export function OperationsDetailWorkspace({mode,farmId,houseId,flockId}:{mode:Mo
   if(mode==="flock"&&!flock)return <Empty title={scopedFlock?.flock_code??"Flock profile unavailable"} text={scopedFlock?"This flock is not active, so it is excluded from today’s operating comparison. Its historical records remain available in Daily Records.":"This flock is outside the current organization scope or no longer exists."} href="/app/flocks"/>;
   if(mode==="house"&&!house)return <Empty title="House not available" text="This house is outside the selected farm or no longer exists." href={farm?`/app/farms/${farm.id}/houses`:"/app/farms"}/>;
   if(mode==="flock"&&flock&&house&&farm)return <FlockView farm={farm} house={house} flock={flock} refresh={load}/>;
-  if(mode==="house"&&house&&farm)return <HouseView farm={farm} house={house} refresh={load}/>;
-  if(farm)return <FarmView farm={farm} housesOnly={mode==="houses"} refresh={load}/>;
+  const statusLink=farm&&role==="ceo"&&ceoWorkspaceEnabled?<Link href={ceoInspectionHref(farm.id,{house:house?.id})} className="mb-4 inline-flex min-h-12 items-center rounded-lg border border-sand-300 bg-white px-4 font-semibold">{ceoStatusCopy[locale==="am"?"am":"en"].title}</Link>:null;
+  if(mode==="house"&&house&&farm)return <>{statusLink}<HouseView farm={farm} house={house} refresh={load}/></>;
+  if(farm)return <>{statusLink}<FarmView farm={farm} housesOnly={mode==="houses"} refresh={load}/></>;
   return null;
 }
 
