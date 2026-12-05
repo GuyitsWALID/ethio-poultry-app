@@ -33,7 +33,7 @@ Checkpoint evidence: `docs/deployment/ceo-foundation-checkpoint-2026-12-02.md`. 
 ## 5. Connect attention, approvals and navigation
 - [x] 5.1 Reuse existing Alerts for CEO Needs attention; preserve assignment, acknowledgment, verification, deadlines, evidence and revision/audit rules. Keep GET read-only and verification explicit.
 - [x] 5.2 Reuse existing Governance Approvals; add compatible pending-first stable pagination/exact-request reads beyond 250 requests. Keep submitted action verification separate and preserve previews, protected correction apply, return links, expiry rules and stale-decision protection.
-- [ ] 5.3 Add gated CEO sidebar/header behavior and four primary routes; retain History/Flocks and authorized More tools. Resolve one effective state from current server identity in layout/context/home/API, independently of manager-only activation; manager/Admin/disabled navigation stays unchanged.
+- [x] 5.3 Add gated CEO sidebar/header behavior and four primary routes; retain History/Flocks and authorized More tools. Resolve one effective state from current server identity in layout/context/home/API, independently of manager-only activation; manager/Admin/disabled navigation stays unchanged.
 - [ ] 5.4 Repair contextual links from status cards, bell, farm/flock inspection and legacy aliases; preserve findings, approvals, financial targets and legacy editors without blanket redirects.
 
 ## 6. Complete localization/accessibility

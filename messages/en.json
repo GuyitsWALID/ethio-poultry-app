@@ -2400,6 +2400,8 @@
     "addisAbaba": "Addis Ababa"
   },
   "Navigation": {
+    "ceoStatus": "Today’s status",
+    "ceoAttention": "Needs attention",
     "scheduler": "Scheduler",
     "expensesPurchases": "Expenses & purchases",
     "performance": "Farm performance",

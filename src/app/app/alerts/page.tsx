@@ -32,7 +32,8 @@ export default function AlertsPage() {
   const t = useTranslations("AlertsPage");
   const tNotifications = useTranslations("Notifications");
   const schedulerText = useTranslations("Scheduler");
-  const { farms } = useFarmScope();
+  const { farms, role, ceoWorkspaceEnabled } = useFarmScope();
+  const navigation = useTranslations("Navigation");
   const [farm, setFarm] = usePageFilter<string>("farm", "");
   const [severity, setSeverity] = usePageFilter<string>("severity", "");
   const [owner, setOwner] = usePageFilter<string>("owner", "");
@@ -144,7 +145,7 @@ export default function AlertsPage() {
       <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full border-[44px] border-ember-500/10" />
       <div className="relative">
         <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[.24em] text-amber-500"><BellRing className="h-4 w-4" />{t(isManager ? "inbox.eyebrow" : "hero.eyebrow")}</div>
-        <h1 className="mt-3 max-w-3xl font-display text-3xl font-semibold sm:text-4xl">{t(isManager ? "inbox.title" : "hero.title")}</h1>
+        <h1 className="mt-3 max-w-3xl font-display text-3xl font-semibold sm:text-4xl">{role==="ceo"&&ceoWorkspaceEnabled ? navigation("ceoAttention") : t(isManager ? "inbox.title" : "hero.title")}</h1>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-sand-100/80">{t(isManager ? "inbox.help" : "hero.copy")}</p>
         <div className="mt-6 flex flex-col gap-4 border-t border-white/15 pt-5 xl:flex-row xl:items-end">
           <fieldset aria-label={t("inbox.filters")} className={`grid min-w-0 flex-1 gap-3 sm:grid-cols-2 ${desk?.role === "ceo" ? "lg:grid-cols-4" : ""}`}>

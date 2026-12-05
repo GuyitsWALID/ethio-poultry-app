@@ -34,6 +34,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import type { AppRole } from "@/lib/roles";
 import { SignOutButton } from "@/components/sign-out-button";
+import {ceoPrimary} from "@/lib/ceo-workspace/navigation";
 
 type ManagerNavigationMessageKey =
   | "sections.farmOperations"
@@ -59,7 +60,7 @@ type NavItem = {
   href: string;
   label?: string;
   managerMessageKey?: ManagerNavigationMessageKey;
-  navigationKey?: "today" | "flocks" | "alerts" | "historyMore" | "history" | "reports" | "performance" | "more" | "approvals" | "templates" | "recordChecks" | "scheduler" | "expensesPurchases";
+  navigationKey?: "today" | "flocks" | "alerts" | "historyMore" | "history" | "reports" | "performance" | "more" | "approvals" | "templates" | "recordChecks" | "scheduler" | "expensesPurchases" | "ceoStatus" | "ceoAttention";
 };
 
 type NavSection = {
@@ -214,14 +215,22 @@ const historyCeoNavSections: NavSection[] = ceoNavSections.map(section => ({...s
 historyCeoNavSections[0] = {...historyCeoNavSections[0], items: [...historyCeoNavSections[0].items.slice(0, 3), {id: "history", navigationKey: "history", href: "/app/history"}, ...historyCeoNavSections[0].items.slice(3)]};
 historyCeoNavSections.push({id: "configuration", title: "", navigationKey: "more", items: [{id:"scheduler",navigationKey:"scheduler",href:"/app/scheduler"},{id:"expensesPurchases",navigationKey:"expensesPurchases",href:"/app/expenses-purchases"},{id: "templates", navigationKey: "templates", href: "/app/feeding-log?feed_target=template_management"}]});
 
-export function AppSidebar({ viewerRole, todayWorkspaceEnabled, mobileOpen = false, onMobileClose }: { viewerRole: AppRole | null; todayWorkspaceEnabled: boolean; mobileOpen?: boolean; onMobileClose?: () => void }) {
+const statusCeoNavSections: NavSection[] = [
+  {id:"ceoStatus",title:"Executive",items:[...ceoPrimary,{id:"history",navigationKey:"history",href:"/app/history"},{id:"flocksBatches",navigationKey:"flocks",href:"/app/flocks"}]},
+  {id:"ceoMore",title:"",navigationKey:"more",items:[
+    ...ceoNavSections[0].items.filter(item=>["branchNetwork","accessUsers","recordChecks","operatingDays"].includes(item.id)),
+    ...historyCeoNavSections.at(-1)!.items,
+  ]},
+];
+
+export function AppSidebar({ viewerRole, todayWorkspaceEnabled, ceoWorkspaceEnabled = false, mobileOpen = false, onMobileClose }: { viewerRole: AppRole | null; todayWorkspaceEnabled: boolean; ceoWorkspaceEnabled?: boolean; mobileOpen?: boolean; onMobileClose?: () => void }) {
   const pathname = usePathname();
   const tCommon = useTranslations("Common");
   const tManagerNavigation = useTranslations("ManagerNavigation");
   const tNavigation = useTranslations("Navigation");
   const [orgName, setOrgName] = useState("Organization");
   const [collapsed, setCollapsed] = useState(false);
-  const [closedSections, setClosedSections] = useState<Record<string, boolean>>({});
+  const [closedSections, setClosedSections] = useState<Record<string, boolean>>({ceoMore:true});
 
   useEffect(() => {
     const resolveRole = async () => {
@@ -245,10 +254,11 @@ export function AppSidebar({ viewerRole, todayWorkspaceEnabled, mobileOpen = fal
 
   const navSections = useMemo<NavSection[]>(() => {
     if (viewerRole === "farm_manager") return todayWorkspaceEnabled ? simplifiedFarmManagerNavSections : farmManagerNavSections;
+    if (viewerRole === "ceo" && ceoWorkspaceEnabled) return statusCeoNavSections;
     if (viewerRole === "ceo" && todayWorkspaceEnabled) return historyCeoNavSections;
     if (viewerRole === "ceo" || viewerRole === "system_admin") return ceoNavSections;
     return [];
-  }, [todayWorkspaceEnabled, viewerRole]);
+  }, [ceoWorkspaceEnabled, todayWorkspaceEnabled, viewerRole]);
   const footer = viewerRole === "farm_manager" ? tManagerNavigation("assignedBranchScope") : "Organization Scope";
   const brand = viewerRole === "farm_manager" ? tManagerNavigation("brand") : "Poultry Farms";
   const sectionLabel = (section: NavSection) => section.navigationKey ? tNavigation(section.navigationKey) : section.managerMessageKey ? tManagerNavigation(section.managerMessageKey) : section.title;

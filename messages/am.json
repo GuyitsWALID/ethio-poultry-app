@@ -2400,6 +2400,8 @@
     "addisAbaba": "አዲስ አበባ"
   },
   "Navigation": {
+    "ceoStatus": "የዛሬ ሁኔታ",
+    "ceoAttention": "ትኩረት የሚሹ",
     "scheduler": "የሥራ መርሐ ግብር",
     "expensesPurchases": "ወጪዎችና ግዢዎች",
     "performance": "የእርሻ አፈጻጸም",

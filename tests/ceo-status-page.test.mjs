@@ -19,3 +19,7 @@ test('only current server rollout evidence selects the simplified page; disabled
 test('expired sessions, lost role and failed gate reads never render protected legacy or new status',async()=>{
   for(const mode of ['session','role','source','missing']){reset();if(mode==='session')state.ctx=new Response(null,{status:401});if(mode==='role')state.ctx.role='farm_manager';if(mode==='source')state.organization.error={message:'secret'};if(mode==='missing')state.organization.data=null;const html=await render();assert.match(html,/role="alert"/);assert.doesNotMatch(html,/legacy-dashboard|new-status|secret/);}
 });
+test('support keeps the legacy page presentation',async()=>{
+  reset();state.ctx.role='system_admin';state.ctx.supportSessionId='approved';
+  assert.match(await render(),/legacy-dashboard/);
+});

@@ -13,7 +13,8 @@ export default async function AdminOverview() {
   try {
     const ctx = await getAccessContext({tenant: true});
     if (isAccessResponse(ctx)) error = ctx.status === 401 ? "AUTH_REQUIRED" : ctx.status === 403 ? "ACCESS_DENIED" : "SOURCE_UNAVAILABLE";
-    else enabled = await ceoStatusEnabled(ctx);
+    else if (ctx.role==="ceo") enabled = await ceoStatusEnabled(ctx);
+    else if (!ctx.supportSessionId) error = "ACCESS_DENIED";
   } catch (failure) {error = failure instanceof CeoWorkspaceError ? failure.code : "SOURCE_UNAVAILABLE";}
   if (error) return <p role="alert">{ceoStatusError(error, locale === "am")}</p>;
   if (enabled) return <CeoStatusWorkspace/>;
