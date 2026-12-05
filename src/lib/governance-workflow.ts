@@ -12,6 +12,7 @@ import {addisOperatingDate} from "@/lib/flock-lifecycle/server";
 import {loadArchivedCorrectionContext, prepareArchivedCorrection} from "@/lib/flock-lifecycle/archived-corrections";
 import {prepareRecordingStart} from "@/lib/recording-start";
 import {prepareEggSourceCorrection} from "@/lib/egg-sale-sources.server";
+import {governanceCursorFilter, governancePageSize, paginateGovernanceRows, type parseGovernancePage} from "./governance-pagination";
 
 const requestTypes = ["batch_create","batch_archive","flock_place","flock_transfer","flock_close","flock_archive","feed_template","breed_target","health_schedule","warning_threshold","locked_correction","void_record","egg_opening_balance","sales_unit_conversion","batch_cycle_create","batch_cycle_close","archived_cycle_correction","recording_start","egg_sale_sources"] as const;
 const sourceTables = new Set(["flocks","batches","batch_cycles","feed_control_settings","daily_farm_records","daily_sales_records","health_events","vaccination_events","feeding_session_records","biosecurity_checks","batch_weight_check_tasks"]);
@@ -175,7 +176,7 @@ export async function submitGovernanceRequest(ctx:AccessContext,input:Governance
   return data;
 }
 
-export async function loadGovernanceDesk(ctx:AccessContext, selectedScope:WorkScope={farms:null,warehouses:null}){
+export async function loadGovernanceDesk(ctx:AccessContext, page:Partial<ReturnType<typeof parseGovernancePage>>={}){
   await db.rpc("expire_governance_authorizations");
   let accessible:WorkScope={farms:null,warehouses:null};
   if(ctx.role==="farm_manager"&&!ctx.supportSessionId){
@@ -185,20 +186,41 @@ export async function loadGovernanceDesk(ctx:AccessContext, selectedScope:WorkSc
     ]);
     accessible={farms:new Set(farms.map(row=>String(row.farm_id))),warehouses:new Set((warehouses.data??[]).map(row=>String(row.warehouse_id)))};
   }
-  const summaryScope=ctx.role==="farm_manager"&&!ctx.supportSessionId?accessible:selectedScope;
+  const summaryScope=page.farm
+    ? {farms:new Set(!accessible.farms || accessible.farms.has(page.farm) ? [page.farm] : []),warehouses:new Set<string>()}
+    : accessible;
   const visibility=governanceVisibility(ctx,accessible),selection=governanceScopeFilter(summaryScope);
-  let query=db.from("governance_requests").select("*").eq("org_id",ctx.orgId);
-  if(visibility)query=query.or(visibility);
-  if(selection&&(ctx.role==="ceo"||ctx.supportSessionId))query=query.or(selection);
-  const {data:all,error}=await query.order("requested_at",{ascending:false}).order("id").limit(250);if(error)throw new Error(error.message);
-  const rows=all??[];
+  const base=()=>{
+    let query=db.from("governance_requests").select("*").eq("org_id",ctx.orgId);
+    if(visibility)query=query.or(visibility);
+    if(page.farm&&selection)query=query.or(selection);
+    return query;
+  };
+  const read=async(pending:boolean,limit:number)=>{
+    let query=pending?base().eq("status","pending"):base().neq("status","pending");
+    if(page.cursor?.pending===pending)query=query.or(governanceCursorFilter(page.cursor));
+    const {data,error}=await query.order("requested_at",{ascending:false}).order("id").limit(limit);
+    if(error)throw new Error("Governance requests could not be read.");
+    return data??[];
+  };
+  let rows:Row[], nextCursor:string|null=null;
+  if(page.target){
+    const {data,error}=await base().eq("id",page.target).maybeSingle();
+    if(error)throw new Error("Governance request could not be read.");
+    rows=data?[data]:[];
+  }else{
+    const pending=page.cursor?.pending===false?[]:await read(true,governancePageSize+1);
+    const remaining=governancePageSize+1-pending.length;
+    const result=paginateGovernanceRows([...pending,...(remaining>0?await read(false,remaining):[])],page.farm);
+    rows=result.page;nextCursor=result.nextCursor;
+  }
   const summary=await readGovernanceSummary(db,ctx,summaryScope);
   const ids=rows.map((row:Row)=>row.id);const [activity,evidence,labels]=await Promise.all([
-    ids.length?db.from("governance_request_activity").select("*").in("request_id",ids).order("created_at",{ascending:true}):Promise.resolve({data:[]}),
-    ids.length?db.from("governance_request_evidence").select("id,request_id,reference_label,reference_url,file_name,content_type,byte_size,uploaded_at").in("request_id",ids).order("uploaded_at",{ascending:true}):Promise.resolve({data:[]}),
+    ids.length?allAlertRows<Row>((from,to)=>db.from("governance_request_activity").select("*").eq("org_id",ctx.orgId).in("request_id",ids).order("created_at",{ascending:true}).order("id").range(from,to)):[],
+    ids.length?allAlertRows<Row>((from,to)=>db.from("governance_request_evidence").select("id,request_id,reference_label,reference_url,file_name,content_type,byte_size,uploaded_at").eq("org_id",ctx.orgId).in("request_id",ids).order("uploaded_at",{ascending:true}).order("id").range(from,to)):[],
     labelMaps(ctx),
   ]);
-  return{meta:{role:ctx.role,canApprove:ctx.role==="ceo",canRequest:ctx.role==="farm_manager"},summary,requests:rows.map((row:Row)=>({...row,activity:(activity.data??[]).filter((item:Row)=>item.request_id===row.id),evidence:(evidence.data??[]).filter((item:Row)=>item.request_id===row.id)})),options:{farms:labels.farms,warehouses:labels.warehouses,flocks:labels.flocks,batches:labels.batches,houses:labels.houses,branches:labels.branches}};
+  return{meta:{role:ctx.role,canApprove:ctx.role==="ceo",canRequest:ctx.role==="farm_manager"},summary,page:{nextCursor},requests:rows.map(row=>({...row,activity:activity.filter(item=>item.request_id===row.id),evidence:evidence.filter(item=>item.request_id===row.id)})),options:{farms:labels.farms,warehouses:labels.warehouses,flocks:labels.flocks,batches:labels.batches,houses:labels.houses,branches:labels.branches}};
 }
 
 export async function refreshGovernanceRequestContext(ctx:AccessContext,requestId:string,values:Record<string,unknown>){

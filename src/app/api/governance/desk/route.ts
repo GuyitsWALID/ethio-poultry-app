@@ -1,7 +1,14 @@
 import { accessJson,getAccessContext,isAccessResponse } from "@/lib/access-context";
 import { loadGovernanceDesk } from "@/lib/governance-workflow";
+import {parseGovernancePage} from "@/lib/governance-pagination";
+import {ZodError} from "zod";
 
-export async function GET(){
+export async function GET(request:Request){
   const ctx=await getAccessContext({tenant:true});if(isAccessResponse(ctx))return ctx;
-  try{return accessJson(await loadGovernanceDesk(ctx))}catch(error){return accessJson({error:error instanceof Error?error.message:"Governance desk could not load."},500)}
+  if(ctx.role!=="ceo"&&ctx.role!=="farm_manager"&&!ctx.supportSessionId)return accessJson({error:"Operational access is required."},403);
+  try{return accessJson(await loadGovernanceDesk(ctx,parseGovernancePage(new URL(request.url).searchParams)))}
+  catch(error){
+    const invalid=error instanceof ZodError||error instanceof SyntaxError;
+    return accessJson({error:invalid?"Invalid approval link or cursor.":"Governance desk could not load."},invalid?400:500);
+  }
 }
