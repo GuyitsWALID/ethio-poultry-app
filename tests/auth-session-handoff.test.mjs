@@ -24,7 +24,7 @@ test("successful sign-in starts a fresh authenticated document", () => {
 });
 
 test("authenticated routes use the server-confirmed role instead of a client-side CEO default", () => {
-  assert.match(appLayout, /<FarmScopeProvider viewerRole=\{viewerRole\} todayWorkspaceEnabled=\{todayWorkspaceEnabled\}>/);
+  assert.match(appLayout, /<FarmScopeProvider viewerRole=\{viewerRole\} todayWorkspaceEnabled=\{todayWorkspaceEnabled\} ceoWorkspaceEnabled=\{ceoWorkspaceEnabled\}>/);
   assert.match(appShell, /<AppSidebar viewerRole=\{viewerRole\}/);
   assert.match(scopeProvider, /FarmScopeProvider\(\{ children, viewerRole, todayWorkspaceEnabled/);
   assert.match(sidebar, /AppSidebar\(\{ viewerRole,/);

@@ -15,7 +15,7 @@ export function ReportAnalyticsHandoff({section, input, children}: {section: Rep
   const {enabled} = useTodayEntryMode();
   const query = useSearchParams();
   const pathname = usePathname();
-  if (pathname === "/app/analytics" && (role === "ceo" || (role === "farm_manager" && todayWorkspaceEnabled)) && !["finding", "governance_request", "financial_period", "cost_entry"].some(key => query.has(key))) return <FarmPerformanceWorkspace/>;
+  if (pathname === "/app/analytics" && todayWorkspaceEnabled && (role === "ceo" || role === "farm_manager") && !["finding", "governance_request", "financial_period", "cost_entry"].some(key => query.has(key))) return <FarmPerformanceWorkspace/>;
   if (!enabled || query.get("feed_target") === "feed_history" || query.get("view") === "advanced") return children;
   return <section className="rounded-2xl border border-sand-200 bg-white p-5">
     <p className="text-sm text-forest-700">{t("analyticsMoved")}</p>

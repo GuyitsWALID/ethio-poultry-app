@@ -127,9 +127,6 @@ test("disabled rollout, admin access and source failures never become empty succ
   await assert.rejects(listHistory({...ctx, role: "system_admin"}, input(), null, historyDb(tables), warehouses), denied);
   tables.organizations[0].today_workspace_enabled = false;
   await assert.rejects(listHistory(ctx, input(), null, historyDb(tables), warehouses), e=>e.code==="FEATURE_DISABLED");
-  const ceoDb=historyDb(tables);
-  await listHistory({...ctx,role:"ceo"},input(),null,ceoDb,warehouses);
-  assert.ok(!ceoDb.calls.some(call=>call.table==="organizations"));
   tables.organizations[0].today_workspace_enabled = true; tables.daily_farm_records = Error("database down");
   await assert.rejects(listHistory(ctx, input(), null, historyDb(tables), warehouses), e=>e.code==="LOAD_FAILED");
 });

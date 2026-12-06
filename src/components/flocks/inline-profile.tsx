@@ -18,7 +18,7 @@ import {ceoInspectionHref} from "@/lib/ceo-workspace/navigation";
 export function InlineFlockProfile({flockId, open}: {flockId: string; open: boolean}) {
   const t = useTranslations("FlockProfile"), todayT = useTranslations("Today");
   const locale = useLocale() as AppLocale;
-  const {todayWorkspaceEnabled,role} = useFarmScope();
+  const {todayWorkspaceEnabled,role,ceoWorkspaceEnabled} = useFarmScope();
   const navigation=useTranslations("CeoNavigation");
   const [days, setDays] = useState<ProfileDays>(30);
   const [loaded, setLoaded] = useState<{id: string; days: number; data: FlockProfile} | null>(null);
@@ -73,7 +73,7 @@ export function InlineFlockProfile({flockId, open}: {flockId: string; open: bool
           [t("lifecycle"), t(`statuses.${profile.flock.status as "active"}`)],
         ]).map(([label, value]) => <div key={label}><dt className="text-xs text-forest-600">{label}</dt><dd className="mt-1 break-words text-sm font-semibold text-forest-900">{value}</dd></div>)}</dl>
         {profile.flock.recordingStart ? <p className="rounded-xl border border-sand-200 bg-sand-50 p-4 text-sm text-forest-800">{t("recordingStartNote", {date: date(profile.flock.recordingStart.date), birds: number(profile.flock.recordingStart.birds)})}</p> : null}
-        {role==="ceo"&&!archived ? <Link className="inline-flex min-h-12 items-center rounded-lg border border-sand-300 px-4 font-semibold" href={ceoInspectionHref(profile.flock.farmId,{house:profile.flock.houseId,flock:profile.flock.id})}>{navigation("ceoStatus")}</Link> : null}
+        {role==="ceo"&&ceoWorkspaceEnabled&&!archived ? <Link className="inline-flex min-h-12 items-center rounded-lg border border-sand-300 px-4 font-semibold" href={ceoInspectionHref(profile.flock.farmId,{house:profile.flock.houseId,flock:profile.flock.id})}>{navigation("ceoStatus")}</Link> : null}
         {archived ? <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-forest-800"><p>{profile.period.to ? t("archiveNote") : t("completionUnknown")}</p>{profile.flock.beforeClearanceBirds !== null ? <p className="mt-2">{t("beforeClearance")}: {number(profile.flock.beforeClearanceBirds)}</p> : null}</div> : null}
         <article className="space-y-5 border-t border-sand-200 pt-5"><h3 className="font-display text-xl font-semibold text-forest-950">{t("attention")}</h3><p className="text-sm text-forest-600">{t("partial")}</p>
           <div className="grid gap-3 sm:grid-cols-2"><div className="rounded-xl border border-sand-200 p-4"><p className="text-sm text-forest-600">{t("records")}</p><strong>{profile.period.to ? t("coverage", {complete: formatNumber(profile.coverage.records, locale), expected: formatNumber(profile.coverage.expected, locale)}) : t("unknown")}</strong></div><div className="rounded-xl border border-sand-200 p-4"><p className="text-sm text-forest-600">{t("feedClosed")}</p><strong>{profile.period.to ? t("coverage", {complete: formatNumber(profile.coverage.feedClosed, locale), expected: formatNumber(profile.coverage.expected, locale)}) : t("unknown")}</strong></div></div>

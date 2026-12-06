@@ -17,7 +17,6 @@ const en = {
   historyFarm: "Choose a farm to inspect its records in History.",
   addis: "Addis Ababa time", status: "Status", overdueAction: "Overdue",
   detailReady: "Farm details loaded", overviewLinks: "History and performance",
-  managerTodayOff: "Managers use the separate entry pages. Completion here covers bird counts, feeding, and eggs and water. It does not certify health, supplies, or day closure.",
 };
 const am: typeof en = {
   title: "የዛሬ ሁኔታ", help: "የእያንዳንዱን እርሻ አስፈላጊ ሥራ ይከታተሉ። መመዝገብ የእርሻ አስተዳዳሪው ሥራ ነው።",
@@ -38,7 +37,6 @@ const am: typeof en = {
   historyFarm: "መዝገቦቹን በታሪክ ለማየት እርሻ ይምረጡ።",
   addis: "የአዲስ አበባ ሰዓት", status: "ሁኔታ", overdueAction: "ጊዜው ያለፈ",
   detailReady: "የእርሻ ዝርዝር ታይቷል", overviewLinks: "ታሪክ እና አፈጻጸም",
-  managerTodayOff: "አስተዳዳሪዎች በተለያዩ ገጾች ይመዘግባሉ። እዚህ የሚታየው ማጠናቀቂያ የዶሮ ቆጠራን፣ መኖን፣ እንቁላልን እና ውሃን ብቻ ይሸፍናል። ጤና፣ አቅርቦቶች ወይም የቀን መዘጋት አያረጋግጥም።",
 };
 export const ceoStatusCopy = {en, am};
 export const ceoStatusTerms: Record<"en" | "am", Record<string, string>> = {

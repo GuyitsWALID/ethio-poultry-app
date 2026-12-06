@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import {useLegacyCeoText} from "@/i18n/use-legacy-ceo-text";
 import { usePathname } from "next/navigation";
 import {
   Activity,
@@ -60,7 +61,7 @@ type NavItem = {
   href: string;
   label?: string;
   managerMessageKey?: ManagerNavigationMessageKey;
-  navigationKey?: "today" | "flocks" | "alerts" | "historyMore" | "history" | "reports" | "performance" | "more" | "approvals" | "templates" | "recordChecks" | "scheduler" | "expensesPurchases" | "ceoStatus" | "ceoAttention";
+  navigationKey?: "today" | "flocks" | "alerts" | "historyMore" | "history" | "reports" | "performance" | "more" | "approvals" | "templates" | "recordChecks" | "scheduler" | "expensesPurchases" | "ceoStatus" | "ceoAttention" | "ceoAccess";
 };
 
 type NavSection = {
@@ -208,22 +209,28 @@ const simplifiedFarmManagerNavSections: NavSection[] = [
   },
 ];
 
+// This limited History cleanup does not activate the gated CEO redesign.
+const historyCeoNavSections: NavSection[] = ceoNavSections.map(section => ({...section,
+  items: section.items.filter(item => !["analytics", "requests", "dailyRecords", "feed", "mortality", "health", "inventory", "sales"].includes(item.id)).map(item => item.id === "governance" ? {...item, navigationKey: "approvals" as const} : item.id === "reports" ? {...item, navigationKey: "performance" as const} : item),
+}));
+historyCeoNavSections[0] = {...historyCeoNavSections[0], items: [...historyCeoNavSections[0].items.slice(0, 3), {id: "history", navigationKey: "history", href: "/app/history"}, ...historyCeoNavSections[0].items.slice(3)]};
+historyCeoNavSections.push({id: "configuration", title: "", navigationKey: "more", items: [{id:"scheduler",navigationKey:"scheduler",href:"/app/scheduler"},{id:"expensesPurchases",navigationKey:"expensesPurchases",href:"/app/expenses-purchases"},{id: "templates", navigationKey: "templates", href: "/app/feeding-log?feed_target=template_management"}]});
+
 const statusCeoNavSections: NavSection[] = [
   {id:"ceoStatus",title:"Executive",items:[...ceoPrimary,{id:"history",navigationKey:"history",href:"/app/history"},{id:"flocksBatches",navigationKey:"flocks",href:"/app/flocks"}]},
   {id:"ceoMore",title:"",navigationKey:"more",items:[
     ...ceoNavSections[0].items.filter(item=>["branchNetwork","accessUsers","recordChecks","operatingDays"].includes(item.id)),
-    {id:"scheduler",navigationKey:"scheduler",href:"/app/scheduler"},
-    {id:"expensesPurchases",navigationKey:"expensesPurchases",href:"/app/expenses-purchases"},
-    {id:"templates",navigationKey:"templates",href:"/app/feeding-log?feed_target=template_management"},
+    ...historyCeoNavSections.at(-1)!.items,
   ]},
 ];
 
-export function AppSidebar({ viewerRole, todayWorkspaceEnabled, mobileOpen = false, onMobileClose }: { viewerRole: AppRole | null; todayWorkspaceEnabled: boolean; mobileOpen?: boolean; onMobileClose?: () => void }) {
+export function AppSidebar({ viewerRole, todayWorkspaceEnabled, ceoWorkspaceEnabled = false, mobileOpen = false, onMobileClose }: { viewerRole: AppRole | null; todayWorkspaceEnabled: boolean; ceoWorkspaceEnabled?: boolean; mobileOpen?: boolean; onMobileClose?: () => void }) {
   const pathname = usePathname();
+  const legacyText=useLegacyCeoText();
   const tCommon = useTranslations("Common");
   const tManagerNavigation = useTranslations("ManagerNavigation");
+  const tCeoNavigation = useTranslations("CeoNavigation");
   const tNavigation = useTranslations("Navigation");
-  const ceoNavigation = useTranslations("CeoNavigation");
   const [orgName, setOrgName] = useState("Organization");
   const [collapsed, setCollapsed] = useState(false);
   const [closedSections, setClosedSections] = useState<Record<string, boolean>>({ceoMore:true});
@@ -250,16 +257,17 @@ export function AppSidebar({ viewerRole, todayWorkspaceEnabled, mobileOpen = fal
 
   const navSections = useMemo<NavSection[]>(() => {
     if (viewerRole === "farm_manager") return todayWorkspaceEnabled ? simplifiedFarmManagerNavSections : farmManagerNavSections;
-    if (viewerRole === "ceo") return statusCeoNavSections;
-    if (viewerRole === "system_admin") return ceoNavSections;
+    if (viewerRole === "ceo" && ceoWorkspaceEnabled) return statusCeoNavSections;
+    if (viewerRole === "ceo" && todayWorkspaceEnabled) return historyCeoNavSections;
+    if (viewerRole === "ceo" || viewerRole === "system_admin") return ceoNavSections;
     return [];
-  }, [todayWorkspaceEnabled, viewerRole]);
-  const footer = viewerRole === "farm_manager" ? tManagerNavigation("assignedBranchScope") : "Organization Scope";
-  const brand = viewerRole === "farm_manager" ? tManagerNavigation("brand") : "Poultry Farms";
+  }, [ceoWorkspaceEnabled, todayWorkspaceEnabled, viewerRole]);
+  const footer = viewerRole === "farm_manager" ? tManagerNavigation("assignedBranchScope") : viewerRole==="ceo" ? legacyText("Organization Scope") : "Organization Scope";
+  const brand = viewerRole === "farm_manager" ? tManagerNavigation("brand") : viewerRole==="ceo" ? legacyText("Poultry Farms") : "Poultry Farms";
   const pageTitle = useTranslations("PageTitles");
-  const ceoNav = viewerRole==="ceo";
-  const sectionLabel = (section: NavSection) => section.id==="ceoStatus" ? pageTitle("groups.executiveOversight") : section.navigationKey ? tNavigation(section.navigationKey) : section.managerMessageKey ? tManagerNavigation(section.managerMessageKey) : section.title;
-  const itemLabel = (item: NavItem) => ceoNav&&item.id==="accessUsers" ? ceoNavigation("ceoAccess") : ceoNav&&(item.id==="branchNetwork"||item.id==="operatingDays"||item.id==="recordChecks") ? pageTitle(item.id) : item.navigationKey==="ceoStatus"||item.navigationKey==="ceoAttention" ? ceoNavigation(item.navigationKey) : item.navigationKey ? tNavigation(item.navigationKey) : item.managerMessageKey ? tManagerNavigation(item.managerMessageKey) : item.label ?? item.id;
+  const ceoNav = viewerRole==="ceo"&&ceoWorkspaceEnabled;
+  const sectionLabel = (section: NavSection) => section.id==="ceoStatus" ? pageTitle("groups.executiveOversight") : section.navigationKey ? tNavigation(section.navigationKey) : section.managerMessageKey ? tManagerNavigation(section.managerMessageKey) : viewerRole==="ceo" ? legacyText(section.title) : section.title;
+  const itemLabel = (item: NavItem) => ceoNav&&item.id==="accessUsers" ? tCeoNavigation("ceoAccess") : ceoNav&&(item.id==="branchNetwork"||item.id==="operatingDays"||item.id==="recordChecks") ? pageTitle(item.id) : item.navigationKey ? item.navigationKey === "ceoStatus" || item.navigationKey === "ceoAttention" || item.navigationKey === "ceoAccess" ? tCeoNavigation(item.navigationKey) : tNavigation(item.navigationKey) : item.managerMessageKey ? tManagerNavigation(item.managerMessageKey) : viewerRole==="ceo" ? legacyText(item.label ?? item.id) : item.label ?? item.id;
   const visibleNavSections = useMemo(
     () => navSections.filter((section) => section.items.length > 0),
     [navSections]
@@ -270,7 +278,7 @@ export function AppSidebar({ viewerRole, todayWorkspaceEnabled, mobileOpen = fal
   );
   const isActive = (href: string) =>
     pathname === href || (href !== "/app" && pathname.startsWith(`${href}/`)) ||
-    ((viewerRole === "ceo" || (viewerRole === "farm_manager" && todayWorkspaceEnabled)) && href === "/app/reports" && pathname === "/app/analytics");
+    (todayWorkspaceEnabled && (viewerRole === "ceo" || viewerRole === "farm_manager") && href === "/app/reports" && pathname === "/app/analytics");
   const compactSidebar = collapsed && !mobileOpen;
 
   return (

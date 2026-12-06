@@ -40,14 +40,14 @@ Checkpoint evidence: `docs/deployment/ceo-foundation-checkpoint-2026-12-02.md`. 
 - [x] 6.1 Translate new labels, statuses, errors and generated explanations; use shared Ethiopian date/Addis/number/ETB helpers and preserve source text.
 - [x] 6.2 Verify narrow screen/tablet orientations, 48px targets, keyboard/screen-reader behavior, reduced motion and data alternatives; inspect both English/Amharic layouts.
 
-## 7. Replace the CEO dashboard and prepare rollback
-- [x] 7.1 Record owner decision: one CEO dashboard with no CEO tenant switch or manager-pilot activation prerequisite. The manager toggle and outstanding pilot evidence remain separate.
-- [x] 7.2 Replace the legacy presentation and disregard retired CEO flag fields in reads/navigation. Preserve tenant/role checks, manager behavior, and authorized exact links and compatibility API. No migration is needed.
-- [ ] 7.3 Rehearse application rollback and signed-in manager Today disable/re-enable on an approved environment; verify compatibility and preserved drafts without changing live flags.
-- [ ] 7.4 Obtain separate production cutover approval after integrated acceptance and verified recovery readiness. Do not mark the parent manager pilot complete without its actual evidence.
+## 7. Prepare evidenced activation and rollback
+- [ ] 7.1 Review tenant-scoped acceptance/release data and narrow operations; preserve the current guard until the reviewed forward migration is approved.
+- [ ] 7.2 Add atomic evidence/audit, current-authority/revision/concurrency checks and direct-write denial; test fabricated evidence, replay, cross-tenant writes and stale approvals in Docker.
+- [ ] 7.3 Test independent CEO rollback, manager Today disable/re-enable fallback, legacy compatibility and preserved drafts; do not change live flags.
+- [ ] 7.4 Record genuine Task 8.3–8.6 evidence and authorized sign-off before any activation. If unavailable, leave activation blocked and parent pilot tasks unmarked.
 
 ## 8. Integrated release acceptance
 - [ ] 8.1 Run focused regressions, full tests, SQL/RLS/migration suites where changed, TypeScript, lint and Next/OpenNext builds; record executed results separately from test discovery.
 - [ ] 8.2 Run authenticated CEO/manager/Admin/support and English/Amharic tablet/browser journeys; verify cross-workspace figure agreement, exact links, queue counts, failures and rollback.
-- [ ] 8.3 Obtain separate permission before altering frozen staging; validate the replacement and application rollback on an approved environment. Production requires its own approval and verified recovery readiness.
+- [ ] 8.3 Obtain separate permission before altering frozen staging; validate reviewed migrations/application and rollout-off behavior on an approved environment. Production requires its own approval and verified recovery readiness.
 - [ ] 8.4 Commit/push only approved checkpoints, verify deployed release/smoke results and update parent evidence without claiming a real-farm pilot from automated tests.

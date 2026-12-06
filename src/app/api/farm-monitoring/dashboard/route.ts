@@ -1,3 +1,5 @@
+import {getLocale} from "next-intl/server";
+import {formatNumber} from "@/i18n/formats";
 import { createClient } from "@supabase/supabase-js";
 import { NextRequest } from "next/server";
 
@@ -233,18 +235,20 @@ export async function GET(request: NextRequest) {
     const targetCoveragePct = percent(comparisons.filter((row) => row.targetAvailable).length, comparisons.length) ?? 0;
     const recordCoveragePct = percent(recordsComplete, comparisons.length) ?? 0;
     const feedClosurePct = percent(feedDaysClosed, comparisons.length) ?? 0;
+    const locale=await getLocale()==="am"?"am":"en";
+    const n=(value:number)=>formatNumber(value,locale);
     const notes = [
-      ...(recordsComplete < comparisons.length ? [`${comparisons.length - recordsComplete} active flock(s) still need today’s Daily Record.`] : []),
-      ...(feedDaysClosed < comparisons.length ? [`${comparisons.length - feedDaysClosed} feeding day(s) remain open.`] : []),
-      ...(targetCoveragePct < 100 ? [`Breed/age targets cover ${targetCoveragePct}% of active flocks.`] : []),
-      ...(visibleHouses.length > 0 && farmRows.reduce((sum, row) => sum + row.emptyHouses, 0) > 0 ? [`${farmRows.reduce((sum, row) => sum + row.emptyHouses, 0)} house(s) currently have no active flock.`] : []),
+      ...(recordsComplete < comparisons.length ? [locale==="am"?`ለ${n(comparisons.length-recordsComplete)} ንቁ መንጋዎች የዛሬ ዕለታዊ መዝገብ አልተሞላም።`:`${comparisons.length-recordsComplete} active flock(s) still need today’s Daily Record.`] : []),
+      ...(feedDaysClosed < comparisons.length ? [locale==="am"?`${n(comparisons.length-feedDaysClosed)} የመኖ ቀናት ገና ክፍት ናቸው።`:`${comparisons.length-feedDaysClosed} feeding day(s) remain open.`] : []),
+      ...(targetCoveragePct < 100 ? [locale==="am"?`የዝርያና የዕድሜ ግቦች የንቁ መንጋዎችን ${n(targetCoveragePct)}% ይሸፍናሉ።`:`Breed/age targets cover ${targetCoveragePct}% of active flocks.`] : []),
+      ...(visibleHouses.length > 0 && farmRows.reduce((sum, row) => sum + row.emptyHouses, 0) > 0 ? [locale==="am"?`በ${n(farmRows.reduce((sum,row)=>sum+row.emptyHouses,0))} ማሳደጊያዎች ውስጥ ንቁ መንጋ የለም።`:`${farmRows.reduce((sum,row)=>sum+row.emptyHouses,0)} house(s) currently have no active flock.`] : []),
     ];
     const response: FarmMonitoringResponse = {
       meta: {
         today,
         timezone: "Africa/Addis_Ababa",
         refreshedAt: new Date().toISOString(),
-        scopeLabel: visibleFarms.length === 1 ? visibleFarms[0].name as string : `${visibleFarms.length} assigned farms`,
+        scopeLabel: visibleFarms.length === 1 ? visibleFarms[0].name as string : locale==="am"?`${n(visibleFarms.length)} የተመደቡ እርሻዎች`:`${visibleFarms.length} assigned farms`,
         latestRecordAt: dailyRows.map((row) => row.updated_at).sort().at(-1) ?? null,
       },
       summary: {
@@ -265,7 +269,7 @@ export async function GET(request: NextRequest) {
       },
       farms: farmRows,
       actions: actions.slice(0, 20),
-      dataTrust: { recordCoveragePct, feedClosurePct, targetCoveragePct, notes: notes.length ? notes : ["Today’s monitoring inputs are complete for all active flocks."] },
+      dataTrust: { recordCoveragePct, feedClosurePct, targetCoveragePct, notes: notes.length ? notes : [locale==="am"?"የዛሬ የክትትል መረጃ ለሁሉም ንቁ መንጋዎች ተሟልቷል።":"Today’s monitoring inputs are complete for all active flocks."] },
     };
     return json(response);
   } catch (error: unknown) {

@@ -34,7 +34,7 @@ export default function AlertsPage() {
   const t = useTranslations("AlertsPage");
   const tNotifications = useTranslations("Notifications");
   const schedulerText = useTranslations("Scheduler");
-  const { farms, role } = useFarmScope();
+  const { farms, role, ceoWorkspaceEnabled } = useFarmScope();
   const search=useSearchParams();
   const queueFarm=search.get("queue_farm"),queueBranch=search.get("queue_branch"),queueOverdue=search.get("queue_overdue");
   const exactAction=search.get("action_id");
@@ -70,7 +70,7 @@ export default function AlertsPage() {
       if (cursor) params.set("cursor", cursor);
       const target = exactAction ?? (window.location.hash.startsWith("#action-") ? window.location.hash.slice(8) : "");
       if (target) params.set("action_id", target);
-      if(role==="ceo"&&!target){
+      if(role==="ceo"&&ceoWorkspaceEnabled&&!target){
         if(queueFarm)params.set("queue_farm",queueFarm);
         if(queueBranch)params.set("queue_branch",queueBranch);
         if(queueOverdue==="1")params.set("queue_overdue","1");
@@ -80,15 +80,15 @@ export default function AlertsPage() {
       if (sequence !== loadSequence.current) return;
       if (!response.ok) {
         if (response.status === 401 || response.status === 403) {setDesk(null); setOwners({}); setDialog(null);}
-        const isCEO=role==="ceo";
+        const gatedCEO=role==="ceo"&&ceoWorkspaceEnabled;
         const code=response.status===401?"AUTH_REQUIRED":response.status===403?"ACCESS_DENIED":response.status===400?"INVALID_SELECTION":null;
-        throw new Error(isCEO ? code ? ceoStatusError(code,locale==="am") : t("errors.load") : body?.error ?? t("errors.load"));
+        throw new Error(gatedCEO ? code ? ceoStatusError(code,locale==="am") : t("errors.load") : body?.error ?? t("errors.load"));
       }
       setDesk(previous => cursor && previous ? {...body, actions: [...new Map([...previous.actions, ...body.actions].map((action: ActionCard) => [action.actionId, action])).values()], page: {...body.page, total: previous.page?.total ?? body.page?.total}} : body as ActionDesk);
       if (refreshError) setError(refreshError);
     } catch (value) { if (sequence === loadSequence.current) setError(value instanceof Error ? value.message : t("errors.load")); }
     finally { if (sequence === loadSequence.current) setLoading(false); }
-  }, [t,role,queueFarm,queueBranch,queueOverdue,exactAction,locale]);
+  }, [t,role,ceoWorkspaceEnabled,queueFarm,queueBranch,queueOverdue,exactAction,locale]);
 
   useEffect(() => { void load(); }, [load]);
   useEffect(() => {
@@ -157,7 +157,7 @@ export default function AlertsPage() {
       <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full border-[44px] border-ember-500/10" />
       <div className="relative">
         <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[.24em] text-amber-500"><BellRing className="h-4 w-4" />{t(isManager ? "inbox.eyebrow" : "hero.eyebrow")}</div>
-        <h1 className="mt-3 max-w-3xl font-display text-3xl font-semibold sm:text-4xl">{role==="ceo" ? navigation("ceoAttention") : t(isManager ? "inbox.title" : "hero.title")}</h1>
+        <h1 className="mt-3 max-w-3xl font-display text-3xl font-semibold sm:text-4xl">{role==="ceo"&&ceoWorkspaceEnabled ? navigation("ceoAttention") : t(isManager ? "inbox.title" : "hero.title")}</h1>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-sand-100/80">{t(isManager ? "inbox.help" : "hero.copy")}</p>
         <div className="mt-6 flex flex-col gap-4 border-t border-white/15 pt-5 xl:flex-row xl:items-end">
           <fieldset aria-label={t("inbox.filters")} className={`grid min-w-0 flex-1 gap-3 sm:grid-cols-2 ${desk?.role === "ceo" ? "lg:grid-cols-4" : ""}`}>

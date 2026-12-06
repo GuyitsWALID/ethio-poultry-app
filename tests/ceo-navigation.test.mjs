@@ -9,7 +9,7 @@ test("the CEO header and navigation share four primary destinations without swal
   assert.equal(ceoPrimaryLabel("/app/ceo/setup"),undefined);
   for (const locale of ["en","am"]){
     const {Navigation,CeoNavigation}=JSON.parse(await readFile(new URL(`../messages/${locale}.json`,import.meta.url),"utf8"));
-    for(const item of ceoPrimary)assert.ok(Navigation[item.navigationKey]??CeoNavigation[item.navigationKey]);
+    for(const item of ceoPrimary)assert.ok(Navigation[item.navigationKey] ?? CeoNavigation[item.navigationKey]);
   }
 });
 test("CEO queue and inspection links carry exact scope, with a validated local return",()=>{
@@ -29,13 +29,13 @@ test("CEO queue and inspection links carry exact scope, with a validated local r
     assert.equal(withCeoReturn("/app/alerts",unsafe),"/app/alerts");
   }
 });
-test("CEO uses one navigation regardless of rollout flags; manager and Admin variants stay separate",async()=>{
+test("CEO navigation is gated independently from manager and existing History navigation",async()=>{
   const read=path=>readFile(new URL(`../src/${path}`,import.meta.url),"utf8");
   const [sidebar,layout,api]=await Promise.all([read("components/app-sidebar.tsx"),read("app/app/layout.tsx"),read("lib/ceo-workspace/reader.server.ts")]);
   assert.match(sidebar,/viewerRole === "farm_manager".*todayWorkspaceEnabled/);
-  assert.match(sidebar,/viewerRole === "ceo"\) return statusCeoNavSections/);
-  assert.match(sidebar,/viewerRole === "system_admin"\) return ceoNavSections/);
-  assert.match(layout,/select\("today_workspace_enabled"\)/);
-  assert.doesNotMatch(sidebar+layout+api,/historyCeoNavSections|ceoWorkspaceEnabled|ceoRollout|ceoStatusEnabled/);
-  assert.match(api,/ctx.role !== "ceo" && !ctx.supportSessionId/);
+  assert.match(sidebar,/viewerRole === "ceo" && ceoWorkspaceEnabled\) return statusCeoNavSections/);
+  assert.match(sidebar,/viewerRole === "ceo" && todayWorkspaceEnabled\) return historyCeoNavSections/);
+  assert.match(sidebar,/viewerRole === "ceo" \|\| viewerRole === "system_admin"/);
+  assert.match(layout,/await ceoRollout\(access\)/);
+  assert.match(api,/await ceoStatusEnabled\(ctx, now\)/);
 });

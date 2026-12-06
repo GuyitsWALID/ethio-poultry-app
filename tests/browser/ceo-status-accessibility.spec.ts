@@ -11,11 +11,11 @@ const farmName="Long farm name / የእርሻ ስም / "+"Cooperative".repeat(8)
 const farm={id:"farm-a",name:farmName,branch:"Addis",manager:{name:"Manager A"},state:"blocked",blockers:["OPENING_COUNT_UNAVAILABLE"],operatingDay:"open",activeFlocks:1,applicableFlocks:1,liveBirds:120,work:{required:5,complete:2,percent:40},feed:{closed:0,expected:1},latestEvidenceAt:null};
 const other={...farm,id:"farm-b",name:"Other farm"};
 const today=historyPeriod(1).to, capturedAt=today+"T10:00:00Z";
-const fixture={schemaVersion:1,meta:{workDate:today,generatedAt:capturedAt,managerTodayEnabled:false},farms:[farm,other],page:{total:2,nextCursor:null},
+const fixture={schemaVersion:1,meta:{workDate:today,generatedAt:capturedAt},farms:[farm,other],page:{total:2,nextCursor:null},
   queues:{actions:{state:"available",overdue:1},approvals:{state:"failed"}},
   summary:{operatingFarms:2,requiredWorkCompleteFarms:0,unfinishedFarms:2,setupBlockedFarms:2,noActiveFlockFarms:0,closedFarms:0,lockedFarms:0}};
 const detail={farm,flocks:[{id:"flock-a",code:"Layer A",houseLabel:"House A",batchLabel:"Batch A",openingBirds:null,feedActualKg:null,eggsWaterSummary:{totalEggs:18,waterLiters:23},tasks:[{code:"birds",required:true,applicable:true,state:"needs_attention"}]}],
-  farmTasks:[],dependencies:[],actions:{items:[{id:"action-a",title:"Review opening count",status:"assigned",dueAt:today+"T09:00:00Z"}],total:1,hasMore:false}};
+  farmTasks:[{code:"review_finish",state:"not_started"}],dependencies:[],actions:{items:[{id:"action-a",title:"Review opening count",status:"assigned",dueAt:today+"T09:00:00Z"}],total:1,hasMore:false}};
 let script:string,css:string;
 
 test.beforeAll(async()=>{
@@ -57,7 +57,6 @@ for(const locale of ["en","am"] as const)test(`CEO status: ${locale} keyboard, a
   await page.goto("http://ceo-fixture.test/app/ceo");
   const row=page.locator("article").first(), toggle=row.getByRole("button",{name:c.view});
   await expect(toggle).toHaveAttribute("aria-expanded","false");
-  await expect(page.getByText(c.managerTodayOff,{exact:true})).toBeVisible();
   const controlled=await toggle.getAttribute("aria-controls");
   expect(controlled).toBeTruthy();
   await expect(page.locator(`#${controlled}`)).toBeHidden();
@@ -67,7 +66,6 @@ for(const locale of ["en","am"] as const)test(`CEO status: ${locale} keyboard, a
   await expect(opened).toHaveAttribute("aria-expanded","true");
   await expect(opened).toBeFocused();
   await expect(region).toContainText("Layer A");
-  await expect(region.getByRole("heading",{name:c.finish})).toHaveCount(0);
   await expect(page.getByRole("status")).toContainText(c.detailReady);
   const tree=await region.ariaSnapshot();
   expect(tree).toContain(c.opening);
