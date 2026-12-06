@@ -47,6 +47,7 @@ export function AppShell({ children, viewerRole, todayWorkspaceEnabled, ceoWorks
   const locale = useLocale() as AppLocale;
   const tCommon = useTranslations("Common");
   const tPage = useTranslations("PageTitles");
+  const ceoNavigation = useTranslations("CeoNavigation");
   const navigation = useTranslations("Navigation");
   const destinations = useTranslations("ManagerDestinations");
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -70,12 +71,12 @@ export function AppShell({ children, viewerRole, todayWorkspaceEnabled, ceoWorks
   const route = routeTitles.find(([prefix]) => pathname === prefix || pathname.startsWith(`${prefix}/`));
   const feedMode = pathname === "/app/feeding-log" ? feedSecondaryMode(query, todayWorkspaceEnabled && viewerRole === "farm_manager") : null;
   const ceoTitle = viewerRole==="ceo"&&ceoWorkspaceEnabled ? ceoPrimaryLabel(pathname) : undefined;
-  const pageTitle = ceoTitle ? navigation(ceoTitle) : pathname === "/app/expenses-purchases" ? navigation("expensesPurchases") : pathname === "/app/scheduler" ? navigation("scheduler") : feedMode ? feedMode === "template_management" ? navigation("templates") : destinations("weights") : todayWorkspaceEnabled && (viewerRole === "ceo" || viewerRole === "farm_manager") && ["/app/reports", "/app/analytics"].includes(pathname) ? tPage("farmPerformance") : tPage(route?.[1] ?? "operationsWorkspace");
+  const pageTitle = ceoTitle ? ceoTitle === "ceoStatus" || ceoTitle === "ceoAttention" ? ceoNavigation(ceoTitle) : navigation(ceoTitle) : pathname === "/app/expenses-purchases" ? navigation("expensesPurchases") : pathname === "/app/scheduler" ? navigation("scheduler") : feedMode ? feedMode === "template_management" ? navigation("templates") : destinations("weights") : todayWorkspaceEnabled && (viewerRole === "ceo" || viewerRole === "farm_manager") && ["/app/reports", "/app/analytics"].includes(pathname) ? tPage("farmPerformance") : tPage(route?.[1] ?? "operationsWorkspace");
   const pageGroup = tPage(route?.[2] ?? "groups.poultryManagement");
 
   return (
     <div className="min-h-screen bg-sand-50">
-      {ceoTitle ? <a href="#workspace-content" className="sr-only z-[200] min-h-12 rounded-lg bg-white px-4 py-3 font-semibold text-forest-900 focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:ring-2 focus:ring-forest-700">{navigation("skipWorkspace")}</a> : null}
+      {ceoTitle ? <a href="#workspace-content" className="sr-only z-[200] min-h-12 rounded-lg bg-white px-4 py-3 font-semibold text-forest-900 focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:ring-2 focus:ring-forest-700">{ceoNavigation("skipWorkspace")}</a> : null}
       <div className="flex min-h-screen">
         <AppSidebar viewerRole={viewerRole} todayWorkspaceEnabled={todayWorkspaceEnabled} ceoWorkspaceEnabled={ceoWorkspaceEnabled} mobileOpen={mobileNavOpen} onMobileClose={() => setMobileNavOpen(false)} />
 

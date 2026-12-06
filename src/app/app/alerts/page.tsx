@@ -38,7 +38,7 @@ export default function AlertsPage() {
   const search=useSearchParams();
   const queueFarm=search.get("queue_farm"),queueBranch=search.get("queue_branch"),queueOverdue=search.get("queue_overdue");
   const exactAction=search.get("action_id");
-  const navigation = useTranslations("Navigation");
+  const navigation = useTranslations("CeoNavigation");
   const [farm, setFarm] = usePageFilter<string>("farm", "");
   const [severity, setSeverity] = usePageFilter<string>("severity", "");
   const [owner, setOwner] = usePageFilter<string>("owner", "");

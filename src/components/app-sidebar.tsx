@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import {useLegacyCeoText} from "@/i18n/use-legacy-ceo-text";
 import { usePathname } from "next/navigation";
 import {
   Activity,
@@ -225,8 +226,10 @@ const statusCeoNavSections: NavSection[] = [
 
 export function AppSidebar({ viewerRole, todayWorkspaceEnabled, ceoWorkspaceEnabled = false, mobileOpen = false, onMobileClose }: { viewerRole: AppRole | null; todayWorkspaceEnabled: boolean; ceoWorkspaceEnabled?: boolean; mobileOpen?: boolean; onMobileClose?: () => void }) {
   const pathname = usePathname();
+  const legacyText=useLegacyCeoText();
   const tCommon = useTranslations("Common");
   const tManagerNavigation = useTranslations("ManagerNavigation");
+  const tCeoNavigation = useTranslations("CeoNavigation");
   const tNavigation = useTranslations("Navigation");
   const [orgName, setOrgName] = useState("Organization");
   const [collapsed, setCollapsed] = useState(false);
@@ -259,12 +262,12 @@ export function AppSidebar({ viewerRole, todayWorkspaceEnabled, ceoWorkspaceEnab
     if (viewerRole === "ceo" || viewerRole === "system_admin") return ceoNavSections;
     return [];
   }, [ceoWorkspaceEnabled, todayWorkspaceEnabled, viewerRole]);
-  const footer = viewerRole === "farm_manager" ? tManagerNavigation("assignedBranchScope") : "Organization Scope";
-  const brand = viewerRole === "farm_manager" ? tManagerNavigation("brand") : "Poultry Farms";
+  const footer = viewerRole === "farm_manager" ? tManagerNavigation("assignedBranchScope") : viewerRole==="ceo" ? legacyText("Organization Scope") : "Organization Scope";
+  const brand = viewerRole === "farm_manager" ? tManagerNavigation("brand") : viewerRole==="ceo" ? legacyText("Poultry Farms") : "Poultry Farms";
   const pageTitle = useTranslations("PageTitles");
   const ceoNav = viewerRole==="ceo"&&ceoWorkspaceEnabled;
-  const sectionLabel = (section: NavSection) => section.id==="ceoStatus" ? pageTitle("groups.executiveOversight") : section.navigationKey ? tNavigation(section.navigationKey) : section.managerMessageKey ? tManagerNavigation(section.managerMessageKey) : section.title;
-  const itemLabel = (item: NavItem) => ceoNav&&item.id==="accessUsers" ? tNavigation("ceoAccess") : ceoNav&&(item.id==="branchNetwork"||item.id==="operatingDays"||item.id==="recordChecks") ? pageTitle(item.id) : item.navigationKey ? tNavigation(item.navigationKey) : item.managerMessageKey ? tManagerNavigation(item.managerMessageKey) : item.label ?? item.id;
+  const sectionLabel = (section: NavSection) => section.id==="ceoStatus" ? pageTitle("groups.executiveOversight") : section.navigationKey ? tNavigation(section.navigationKey) : section.managerMessageKey ? tManagerNavigation(section.managerMessageKey) : viewerRole==="ceo" ? legacyText(section.title) : section.title;
+  const itemLabel = (item: NavItem) => ceoNav&&item.id==="accessUsers" ? tCeoNavigation("ceoAccess") : ceoNav&&(item.id==="branchNetwork"||item.id==="operatingDays"||item.id==="recordChecks") ? pageTitle(item.id) : item.navigationKey ? item.navigationKey === "ceoStatus" || item.navigationKey === "ceoAttention" || item.navigationKey === "ceoAccess" ? tCeoNavigation(item.navigationKey) : tNavigation(item.navigationKey) : item.managerMessageKey ? tManagerNavigation(item.managerMessageKey) : viewerRole==="ceo" ? legacyText(item.label ?? item.id) : item.label ?? item.id;
   const visibleNavSections = useMemo(
     () => navSections.filter((section) => section.items.length > 0),
     [navSections]

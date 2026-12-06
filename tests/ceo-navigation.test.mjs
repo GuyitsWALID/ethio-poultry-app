@@ -8,8 +8,8 @@ test("the CEO header and navigation share four primary destinations without swal
   assert.equal(ceoPrimaryLabel("/app/analytics"),"performance");
   assert.equal(ceoPrimaryLabel("/app/ceo/setup"),undefined);
   for (const locale of ["en","am"]){
-    const {Navigation}=JSON.parse(await readFile(new URL(`../messages/${locale}.json`,import.meta.url),"utf8"));
-    for(const item of ceoPrimary)assert.ok(Navigation[item.navigationKey]);
+    const {Navigation,CeoNavigation}=JSON.parse(await readFile(new URL(`../messages/${locale}.json`,import.meta.url),"utf8"));
+    for(const item of ceoPrimary)assert.ok(Navigation[item.navigationKey] ?? CeoNavigation[item.navigationKey]);
   }
 });
 test("CEO queue and inspection links carry exact scope, with a validated local return",()=>{

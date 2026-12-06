@@ -19,7 +19,7 @@ export function InlineFlockProfile({flockId, open}: {flockId: string; open: bool
   const t = useTranslations("FlockProfile"), todayT = useTranslations("Today");
   const locale = useLocale() as AppLocale;
   const {todayWorkspaceEnabled,role,ceoWorkspaceEnabled} = useFarmScope();
-  const navigation=useTranslations("Navigation");
+  const navigation=useTranslations("CeoNavigation");
   const [days, setDays] = useState<ProfileDays>(30);
   const [loaded, setLoaded] = useState<{id: string; days: number; data: FlockProfile} | null>(null);
   const [error, setError] = useState<{id: string; days: number; code: "unavailable" | "loadFailed"} | null>(null);
