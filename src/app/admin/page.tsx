@@ -18,7 +18,7 @@ export default function AdminEntryPage() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.ctrlKey && event.shiftKey && event.key.toLowerCase() === "b") {
+      if (event.ctrlKey && event.shiftKey && event.key.toLowerCase() === "y") {
         event.preventDefault(); setShowGate(true); setGateError(null); setGateState("idle");
         window.setTimeout(() => gateInput.current?.focus(), 40);
       }
