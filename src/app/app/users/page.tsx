@@ -9,6 +9,7 @@ import { usePageFilter, ResetPageFilters, PageSelectFilter } from "@/components/
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {useTranslations} from "next-intl";
 import {FarmManagerHandover} from "@/components/farm-manager-handover";
+import {CreateFarmManager, useManagerCopy} from "@/components/ceo/create-farm-manager";
 
 import type { Database } from "@/types/supabase";
 
@@ -69,7 +70,9 @@ export default function UsersPage() { const legacyText=useLegacyCeoText();
   const [warehouses,setWarehouses]=useState<WarehouseRow[]>([]);
   const [warehouseAccess,setWarehouseAccess]=useState<WarehouseAccessRow[]>([]);
   const [selectedProfileId, setSelectedProfileId] = useState("");
-  const [selectedBranchId, setSelectedBranchId] = useState("");
+  const [creating, setCreating] = useState(false);
+  const managerCopy = useManagerCopy();
+  const managers = profiles.filter(profile => profile.role === "farm_manager" && profile.is_active);
   const [selectedFarmId, setSelectedFarmId] = useState("");
   const [selectedWarehouseId,setSelectedWarehouseId]=useState("");
   const [expiresAt,setExpiresAt]=useState("");
@@ -184,11 +187,10 @@ export default function UsersPage() { const legacyText=useLegacyCeoText();
       <div>
         <p className="text-xs uppercase tracking-[0.3em] text-forest-500">{legacyText("Users and roles")}</p>
         <h2 className="text-2xl font-semibold text-forest-900">{legacyText("Operational Access Governance")}</h2>
-        <p className="mt-2 text-sm text-forest-600">{legacyText("Manage System A roles and branch/farm access scopes. Full account creation still uses the CEO setup flow.")}</p>
       </div>
 
       {error ? <p className="rounded-xl border border-ember-500/30 bg-ember-500/10 p-3 text-sm text-ember-600">{error}</p> : null}
-      {success ? <p className="rounded-xl border border-leaf-500/30 bg-leaf-500/10 p-3 text-sm text-leaf-700">{success}</p> : null}
+      {success ? <p role="status" className="rounded-xl border border-leaf-500/30 bg-leaf-500/10 p-3 text-sm text-leaf-700">{success}</p> : null}
 
       <section className="rounded-2xl border border-sand-200 bg-white p-5 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -198,20 +200,22 @@ export default function UsersPage() { const legacyText=useLegacyCeoText();
           </div>
           {!canManage ? <p className="text-sm text-forest-600">{legacyText("View mode: CEO/system admin required for edits.")}</p> : null}
         </div>
+        {canManage && creating && <CreateFarmManager onCancel={() => setCreating(false)} onCreated={manager => {
+          setProfiles(current => [...current, manager]);
+          setSelectedProfileId(manager.id);
+          setCreating(false);
+          setError(null);
+          setSuccess(managerCopy.created);
+        }}/>}
         <div className="mt-4 grid gap-3 md:grid-cols-3">
-          <select className="h-11 rounded-xl border border-sand-200 px-3 text-sm" value={selectedProfileId} onChange={(event) => setSelectedProfileId(event.target.value)}>
+          <select aria-label={legacyText("Farm Manager")} disabled={!managers.length || loading || saving} className="min-h-12 rounded-xl border border-sand-200 px-3 text-sm md:col-span-2" value={selectedProfileId} onChange={(event) => {setSelectedProfileId(event.target.value); setSuccess(null);}}>
             <option value="">{legacyText("Select user")}</option>
-            {profiles.filter((profile)=>profile.role==="farm_manager"&&profile.is_active).map((profile) => (
+            {managers.map((profile) => (
               <option key={profile.id} value={profile.id}>{profile.full_name ?? legacyText("Farm Manager")} · {legacyText("Farm Manager")}</option>
             ))}
           </select>
-          <select disabled className="h-11 rounded-xl border border-sand-200 px-3 text-sm opacity-60" value={selectedBranchId} onChange={(event) => setSelectedBranchId(event.target.value)}>
-            <option value="">{legacyText("Select branch")}</option>
-            {branches.map((branch) => (
-              <option key={branch.id} value={branch.id}>{branch.name}</option>
-            ))}
-          </select>
-          <button type="button" disabled className="rounded-full bg-forest-900 px-4 py-2 text-sm text-sand-50 disabled:opacity-60">{legacyText("Branch access retired")}</button>
+          {canManage && <button type="button" disabled={saving || loading} onClick={() => setCreating(true)} className="min-h-12 rounded-xl border border-forest-700 px-4 text-sm font-semibold disabled:opacity-60">{managerCopy.create}</button>}
+          {canManage && !loading && !error && !managers.length && <p className="text-sm text-forest-600 md:col-span-3">{managerCopy.empty}</p>}
           <select className="h-11 rounded-xl border border-sand-200 px-3 text-sm md:col-span-2" value={selectedFarmId} onChange={(event) => setSelectedFarmId(event.target.value)}>
             <option value="">{legacyText("Select farm")}</option>
             {farms.map((farm) => (

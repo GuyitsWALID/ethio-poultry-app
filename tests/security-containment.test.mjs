@@ -11,7 +11,10 @@ class Query {
   constructor(table) {this.table=table; state.calls.push(["from",table]);}
   select(_columns, options) {this.head=options?.head; return this;}
   eq() {return this;} is() {return this;} or() {return this;} in() {return this;} order() {return this;} limit() {return this;}
-  insert() {return this;} upsert() {return this;} update() {return this;}
+  insert(row) {
+    if(this.table==="profiles"){state.calls.push(["profile",row]);return Promise.resolve({error:state.profileError??null});}
+    return this;
+  } upsert() {return this;} update() {return this;}
   maybeSingle() {return Promise.resolve({data: state.rows[this.table]?.[0] ?? null, error:null});}
   single() {return this.maybeSingle();}
   then(resolve,reject) {return Promise.resolve({data:this.head?null:state.rows[this.table]??[],count:(state.rows[this.table]??[]).length,error:null}).then(resolve,reject);}
@@ -23,14 +26,15 @@ state.db = {
     if(name==="record_notification_email_phase")return {data:args.p_status==="sending"&&!state.access?"cancelled":args.p_status,error:null};
     return name==="notification_recipient_has_access"?{data:state.access,error:state.accessError??null}:{data:{events:[],revision:"new"},error:state.rpcError??null};},
   auth: {admin: {
-    createUser: async data=>{state.calls.push(["createUser",data]);return {data:{user:{id:id(9)}},error:null};},
-    deleteUser: async ()=>({error:null}),
+    createUser: async data=>{state.calls.push(["createUser",data]);return {data:{user:{id:id(9)}},error:state.authError??null};},
+    deleteUser: async userId=>{state.calls.push(["cleanup",userId]);return {error:null};},
     getUserById: async ()=>{state.calls.push(["emailLookup"]);return {data:{user:{email:"test@example.invalid"}},error:null};},
   }},
 };
 const root=fileURLToPath(new URL("..",import.meta.url));
 const bundle=await build({stdin:{contents:`export {POST as onboard} from "./src/app/api/admin/onboard/route";
 export {POST as setup} from "./src/app/api/ceo/setup/route";
+export {POST as createManager} from "./src/app/api/governance/users/route";
 export {POST as template} from "./src/app/api/feed/templates/route";
 export {POST as legacyWeight} from "./src/app/api/scheduler/legacy-weight/route";
 export {PATCH as health} from "./src/app/api/health/events/route";
@@ -43,7 +47,7 @@ export {loadNotificationCenter,dispatchNotificationOutbox} from "./src/lib/notif
     if(a.path==="next-intl/server")return "export const getTranslations=async()=>key=>key;";
     if(a.path==="@supabase/supabase-js")return pre+"export const createClient=()=>s.db;";
     if(a.path.endsWith("access-context"))return pre+"export const governanceAdmin=s.db;export const getAccessContext=async()=>s.ctx;export const isAccessResponse=v=>v instanceof Response;export const accessJson=(v,status=200)=>Response.json(v,{status});";
-    if(a.path.endsWith("audit-ledger"))return "export const recordAuditEvent=async()=>{};";
+    if(a.path.endsWith("audit-ledger"))return pre+"export const recordAuditEvent=async(ctx,event)=>{if(event.eventType==='tenant_user.login_created'){s.calls.push(['audit',ctx,event]);if(s.failAudit)throw Error('audit failure')}};";
     if(a.path.endsWith("feed-control"))return pre+"export const getFeedContext=async()=>s.feed;export const feedJson=(v,status=200)=>Response.json(v,{status});export const resolveFeedBatch=async()=>({batch:{farm_id:'farm',batch_code:'Batch'}});export const validateTemplateRows=()=>null;";
     if(a.path.endsWith("farm-operations"))return "export class FarmOperationError extends Error{};export const farmOperationErrorBody=()=>{};export const recordHealthEvidence=()=>{};";
     if(a.path.endsWith("governance-workflow"))return pre+"export const submitGovernanceRequest=async(_ctx,input)=>{s.calls.push(['governance',input]);return {id:'request'};};";
@@ -54,6 +58,45 @@ export {loadNotificationCenter,dispatchNotificationOutbox} from "./src/lib/notif
 const api=await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString("base64")}`);
 function reset(role="farm_manager") {state.ctx={role,userId:id(1),orgId:id(2),supportSessionId:null};state.calls=[];state.rows={};state.rpcError=null;state.access=true;state.accessError=null;state.sendError=null;state.feed={canManage:true,supportSessionId:null};}
 const req=body=>new Request("http://test.invalid/api",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});
+
+test("CEO creates only a manager in their own organization, without granting access or disclosing credentials",async()=>{
+  const input={full_name:" New Manager ",email:"manager@example.invalid",phone:"123",password:"Test-only-1234!"};
+  const start=()=>{reset("ceo");state.ctx.homeOrgId=id(2);state.profileError=null;state.authError=null;state.failAudit=false;};
+  for(const extra of [{role:"farm_manager"},{role:"system_admin"},{supportSessionId:id(3)},{homeOrgId:id(7)}]){
+    start(); Object.assign(state.ctx,extra);
+    assert.equal((await api.createManager(req(input))).status,403);
+    assert.deepEqual(state.calls,[]);
+  }
+  for(const extra of [{role:"ceo"},{org_id:id(3)},{farm_id:id(4)},{password:"weak"},{full_name:" "},{email:"invalid"}]){
+    start();
+    assert.equal((await api.createManager(req({...input,...extra}))).status,400);
+    assert.deepEqual(state.calls,[]);
+  }
+  start();
+  const response=await api.createManager(req(input));
+  assert.equal(response.status,201);
+  const profile={id:id(9),full_name:"New Manager",phone:"123",role:"farm_manager",is_active:true};
+  assert.deepEqual(await response.json(),{profile});
+  assert.deepEqual(state.calls.map(row=>row[0]),["createUser","audit","from","profile"]);
+  assert.equal(state.calls[0][1].email_confirm,true);
+  assert.equal(state.calls[0][1].password,input.password);
+  assert.deepEqual(state.calls.at(-1)[1],{...profile,org_id:id(2)});
+  assert.equal(JSON.stringify(state.calls.slice(1)).includes(input.password),false);
+  start();state.authError={code:"email_exists",message:"private details"};
+  const duplicate=await api.createManager(req(input));
+  assert.equal(duplicate.status,409);
+  assert.deepEqual(await duplicate.json(),{code:"EMAIL_UNAVAILABLE"});
+  assert.deepEqual(state.calls.map(row=>row[0]),["createUser"]);
+  for(const failure of ["audit","profile"]){
+    start();if(failure==="audit")state.failAudit=true;else state.profileError={code:"23503"};
+    assert.equal((await api.createManager(req(input))).status,503);
+    assert.deepEqual(state.calls.at(-1),["cleanup",id(9)]);
+  }
+  start();state.profileError={code:""};state.rows.profiles=[{...profile,org_id:id(2)}];
+  assert.equal((await api.createManager(req(input))).status,201);
+  assert.ok(!state.calls.some(row=>row[0]==="cleanup"));
+  start();
+});
 
 test("setup endpoints require active server authority before any business writes",async()=>{
   for(const ctx of [Response.json({error:"Inactive"},{status:403}),Response.json({error:"Unauthorized"},{status:401})]){
